@@ -60,10 +60,10 @@
                         </select>
                     </div>
                     <div>
-                        <label class="form-label">Orario previsto di inizio (opzionale)</label>
-                        <input type="datetime-local" class="form-control" name="midalario_scheduled_at"
+                        <label class="form-label">Orario previsto di inizio</label>
+                        <input type="datetime-local" class="form-control" name="midalario_scheduled_at" required
                                value="{{ old('midalario_scheduled_at', $quiz->midalario_scheduled_at?->format('Y-m-d\TH:i')) }}">
-                        <small class="admin-muted">Mostra il conto alla rovescia ai giocatori in sala d'attesa. Il quiz <strong>non parte da solo</strong>: il via lo dai tu con "Avvia".</small>
+                        <small class="admin-muted">Mostra il conto alla rovescia ai giocatori in sala d'attesa. Un'ora prima dell'inizio parte il promemoria email agli iscritti, con questo orario. Il quiz <strong>non parte da solo</strong>: il via lo dai tu con "Avvia".</small>
                     </div>
                 </div>
 

@@ -336,7 +336,7 @@ class MidalarioController extends Controller
             'title' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
             'is_active' => ['required', 'boolean'],
-            'midalario_scheduled_at' => ['nullable', 'date'],
+            'midalario_scheduled_at' => ['required', 'date'],
             'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png', 'max:2048'],
         ]);
     }
