@@ -109,6 +109,8 @@ Route::middleware(['auth', 'admin'])
             ->name('midalario.monitor');
         Route::get('midalario/{quiz}/participants/{user}/answers', [MidalarioController::class, 'participantAnswers'])
             ->name('midalario.participants.answers');
+        Route::get('midalario/{quiz}/questions-summary', [MidalarioController::class, 'questionsSummary'])
+            ->name('midalario.questions-summary');
         Route::get('midalario/{quiz}/pdf-data', [MidalarioController::class, 'pdfData'])
             ->name('midalario.pdf-data');
         Route::patch('midalario/{quiz}/close', [MidalarioController::class, 'closeParticipation'])

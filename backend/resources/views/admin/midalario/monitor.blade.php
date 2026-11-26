@@ -40,6 +40,9 @@
                 <a href="{{ route('admin.quizzes.leaderboard', $quiz) }}" class="btn btn-outline-warning btn-sm">
                     Classifica
                 </a>
+                <a href="{{ route('admin.midalario.questions-summary', $quiz) }}" class="btn btn-outline-primary btn-sm">
+                    Riepilogo domande
+                </a>
             </div>
         </div>
 

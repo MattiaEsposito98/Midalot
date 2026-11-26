@@ -243,6 +243,70 @@ class MidalarioController extends Controller
         ]);
     }
 
+    /**
+     * Riepilogo per domanda: per ognuna, come hanno risposto tutti i
+     * partecipanti (risposta data, esito, tempo, punti) e quante volte e'
+     * stata scelta ciascuna risposta. Sola lettura.
+     */
+    public function questionsSummary(Quiz $quiz)
+    {
+        $this->ensureMidalario($quiz);
+
+        $questions = $quiz->questions()
+            ->orderBy('id')
+            ->with('answers:id,question_id,answer_text,is_correct')
+            ->get(['id', 'quiz_id', 'question_text', 'image_path', 'audio_path', 'itunes_preview_url', 'video_path', 'time_limit_seconds']);
+
+        $attempts = QuizAttempt::where('quiz_id', $quiz->id)->with('user:id,nickname,email')->get();
+        $answersByQuestion = QuizAnswer::whereIn('attempt_id', $attempts->pluck('id'))->get()->groupBy('question_id');
+
+        $summary = $questions->map(function ($question) use ($attempts, $answersByQuestion) {
+            $given = ($answersByQuestion->get($question->id) ?? collect())->keyBy('attempt_id');
+            $answerTexts = $question->answers->keyBy('id');
+
+            $rows = $attempts->map(function (QuizAttempt $attempt) use ($given, $answerTexts) {
+                $row = $given->get($attempt->id);
+                $outcome = ! $row ? 'none' : ($row->is_correct ? 'correct' : ($row->is_timeout ? 'timeout' : 'wrong'));
+
+                return [
+                    'nickname' => $attempt->user?->nickname ?? $attempt->user?->email ?? 'utente eliminato',
+                    'user_id' => $attempt->user_id,
+                    'answer_text' => $row?->answer_id ? $answerTexts->get($row->answer_id)?->answer_text : null,
+                    'outcome' => $outcome,
+                    'time_taken' => $row?->time_taken,
+                    'score' => $row?->score,
+                ];
+            })->sortBy(fn ($r) => [
+                ['correct' => 0, 'wrong' => 1, 'timeout' => 2, 'none' => 3][$r['outcome']],
+                $r['time_taken'] ?? PHP_INT_MAX,
+            ])->values();
+
+            $answered = $rows->whereIn('outcome', ['correct', 'wrong']);
+
+            return [
+                'question' => $question,
+                'correct_answer' => $question->answers->firstWhere('is_correct', true),
+                'choices' => $question->answers->sortBy('id')->map(fn ($a) => [
+                    'text' => $a->answer_text,
+                    'is_correct' => (bool) $a->is_correct,
+                    'count' => $given->where('answer_id', $a->id)->count(),
+                ])->values(),
+                'rows' => $rows,
+                'correct' => $rows->where('outcome', 'correct')->count(),
+                'wrong' => $rows->where('outcome', 'wrong')->count(),
+                'timeout' => $rows->where('outcome', 'timeout')->count(),
+                'none' => $rows->where('outcome', 'none')->count(),
+                'avg_time' => $answered->whereNotNull('time_taken')->avg('time_taken'),
+            ];
+        });
+
+        return view('admin.midalario.questions-summary', [
+            'quiz' => $quiz,
+            'summary' => $summary,
+            'attemptsCount' => $attempts->count(),
+        ]);
+    }
+
     public function participantAnswers(Quiz $quiz, User $user)
     {
         $this->ensureMidalario($quiz);
