@@ -80,6 +80,7 @@ function MidalarioRoom() {
   const [selectedAnswerId, setSelectedAnswerId] = useState(null)
   const [submitting, setSubmitting] = useState(false)
   const [answeredQuestionId, setAnsweredQuestionId] = useState(null)
+  const [answerError, setAnswerError] = useState("")
   const [, forceTick] = useState(0)
 
   const serverOffsetRef = useRef(0)
@@ -90,8 +91,13 @@ function MidalarioRoom() {
 
   async function fetchStatus() {
     try {
+      const inviataAlle = Date.now()
       const res = await api.get(`/midalario/quizzes/${id}/status`)
-      serverOffsetRef.current = new Date(res.data.server_time).getTime() - Date.now()
+      const ricevutaAlle = Date.now()
+      // server_time e' stato scritto a meta' strada fra invio e ricezione:
+      // confrontarlo con l'istante di ricezione lascerebbe l'orologio indietro
+      // della latenza, e il timer mostrerebbe tempo che sul server non c'e' piu'.
+      serverOffsetRef.current = new Date(res.data.server_time).getTime() - (inviataAlle + ricevutaAlle) / 2
 
       // Il server dice quanto manca al via: lo si fissa su un istante locale,
       // cosi' il conto alla rovescia scorre anche tra un sondaggio e l'altro.
@@ -125,6 +131,7 @@ function MidalarioRoom() {
 
   useEffect(() => {
     setSelectedAnswerId(null)
+    setAnswerError("")
   }, [status?.question?.id])
 
   // Squillo di partenza: solo se si arriva dal conto alla rovescia, non a ogni
@@ -184,6 +191,7 @@ function MidalarioRoom() {
 
     setSubmitting(true)
     setSelectedAnswerId(answerId)
+    setAnswerError("")
 
     try {
       await api.post(`/midalario/quizzes/${id}/answer`, {
@@ -193,7 +201,16 @@ function MidalarioRoom() {
       setAnsweredQuestionId(question.id)
     } catch (err) {
       logError(err)
-      setError(err.response?.data?.message || "Errore nell'invio della risposta")
+      // Prima l'errore finiva in uno stato mostrato solo nella sala d'attesa:
+      // durante la domanda il clic sembrava semplicemente ignorato e i
+      // pulsanti restavano bloccati. Ora si vede e, se c'e' ancora tempo, si
+      // puo' riprovare.
+      if (err.response?.status === 403 && /già risposto/i.test(err.response?.data?.message || "")) {
+        setAnsweredQuestionId(question.id)
+      } else {
+        setSelectedAnswerId(null)
+        setAnswerError(err.response?.data?.message || "Risposta non inviata, controlla la connessione")
+      }
     } finally {
       setSubmitting(false)
     }
@@ -473,6 +490,10 @@ function MidalarioRoom() {
                 <source src={question.video} />
               </video>
             </div>
+          )}
+
+          {answerError && !hasAnswered && (
+            <div className="alert alert-warning py-2">{answerError}</div>
           )}
 
           {hasAnswered ? (

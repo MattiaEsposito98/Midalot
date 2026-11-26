@@ -30,6 +30,7 @@ function SfidaLive() {
   const [error, setError] = useState("")
   const [busy, setBusy] = useState(false)
   const [selected, setSelected] = useState({ questionId: null, answerId: null })
+  const [answerError, setAnswerError] = useState({ questionId: null, message: "" })
   const [, setTick] = useState(0)
 
   // Scarto tra orologio del server e del browser, aggiornato a ogni poll.
@@ -38,10 +39,14 @@ function SfidaLive() {
 
   const fetchState = useCallback(async () => {
     try {
+      const inviataAlle = Date.now()
       const res = await api.get(`/challenges/${id}/live`)
+      const ricevutaAlle = Date.now()
       const data = res.data
 
-      offsetRef.current = new Date(data.server_time).getTime() - Date.now()
+      // Riferito a meta' del viaggio, non all'arrivo: altrimenti l'orologio
+      // resta indietro della latenza e il timer mostra tempo che non c'e' piu'.
+      offsetRef.current = new Date(data.server_time).getTime() - (inviataAlle + ricevutaAlle) / 2
       countdownTargetRef.current =
         data.phase === "countdown" ? Date.now() + data.starting_in_ms : null
 
@@ -119,6 +124,7 @@ function SfidaLive() {
     if (selected.questionId === question.id) return
 
     setSelected({ questionId: question.id, answerId })
+    setAnswerError({ questionId: null, message: "" })
 
     try {
       await api.post(`/challenges/${id}/live/answer`, {
@@ -127,6 +133,14 @@ function SfidaLive() {
       })
     } catch (err) {
       logError(err)
+      // Prima il rifiuto era silenzioso e a schermo restava "Risposta inviata".
+      if (!/gia risposto/i.test(err.response?.data?.message || "")) {
+        setSelected({ questionId: null, answerId: null })
+        setAnswerError({
+          questionId: question.id,
+          message: err.response?.data?.message || "Risposta non inviata, controlla la connessione",
+        })
+      }
     }
   }
 
@@ -361,6 +375,10 @@ function SfidaLive() {
                   <source src={q.video} />
                 </video>
               </div>
+            )}
+
+            {answerError.questionId === q.id && !answered && (
+              <div className="alert alert-warning py-2">{answerError.message}</div>
             )}
 
             <div className={quizStyles.answersGrid}>

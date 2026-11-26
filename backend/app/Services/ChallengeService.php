@@ -130,7 +130,7 @@ class ChallengeService
         if ($challenge->mode === 'live' && $challenge->live_started_at !== null) {
             $timeline = new ChallengeLiveTimeline($challenge);
 
-            if ($timeline->isFinished()) {
+            if ($timeline->isClosedForAnswers()) {
                 $this->finalizeLiveIfNeeded($challenge, $timeline);
                 $challenge->refresh();
             }
@@ -188,7 +188,9 @@ class ChallengeService
         $now = now();
 
         foreach ($timeline->windows() as $window) {
-            if ($now->lt($window['ends_at'])) {
+            // Entro il margine la risposta in ritardo puo' ancora arrivare:
+            // il timeout si scrive solo dopo.
+            if ($now->lt($window['ends_at']) || ! $timeline->isPastGrace($window)) {
                 break;
             }
 
@@ -219,7 +221,7 @@ class ChallengeService
      */
     public function finalizeLiveIfNeeded(Challenge $challenge, ChallengeLiveTimeline $timeline): void
     {
-        if ($challenge->status !== 'open' || ! $timeline->isFinished()) {
+        if ($challenge->status !== 'open' || ! $timeline->isClosedForAnswers()) {
             return;
         }
 

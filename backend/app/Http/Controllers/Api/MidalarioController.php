@@ -228,21 +228,27 @@ class MidalarioController extends Controller
         $timeline = new MidalarioTimeline($quiz);
         $window = $timeline->currentWindow();
 
-        if (! $window) {
-            return response()->json(['message' => 'Questa domanda non è più attiva'], 422);
-        }
-
         // Durante il "3, 2, 1" la finestra esiste ma non e' ancora iniziata:
         // senza questo controllo il tempo impiegato risulterebbe zero e la
         // risposta prenderebbe il bonus velocita' massimo.
-        if (now()->lt($window['starts_at'])) {
+        if ($window && now()->lt($window['starts_at'])) {
             return response()->json(['message' => 'La domanda non è ancora iniziata'], 422);
         }
 
-        $question = $this->resolveQuestionForAttempt($attempt, $window, $timeline);
+        $question = $window ? $this->resolveQuestionForAttempt($attempt, $window, $timeline) : null;
 
-        if ((int) $question->id !== (int) $request->question_id) {
-            return response()->json(['message' => 'Questa domanda non è più attiva'], 422);
+        // Risposta partita negli ultimi istanti ma arrivata a domanda appena
+        // scaduta (latenza di rete): vale ancora, entro LATE_GRACE_MS.
+        if (! $question || (int) $question->id !== (int) $request->question_id) {
+            $lateWindow = $timeline->recentlyEndedWindow();
+            $lateQuestion = $lateWindow ? $this->resolveQuestionForAttempt($attempt, $lateWindow, $timeline) : null;
+
+            if (! $lateQuestion || (int) $lateQuestion->id !== (int) $request->question_id) {
+                return response()->json(['message' => 'Questa domanda non è più attiva'], 422);
+            }
+
+            $window = $lateWindow;
+            $question = $lateQuestion;
         }
 
         $alreadyAnswered = QuizAnswer::where('attempt_id', $attempt->id)

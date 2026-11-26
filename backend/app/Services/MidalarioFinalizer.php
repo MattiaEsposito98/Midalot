@@ -24,7 +24,9 @@ class MidalarioFinalizer
 
         $timeline = new MidalarioTimeline($quiz);
 
-        if (! $timeline->isFinished()) {
+        // Si aspetta anche il margine delle risposte in ritardo, altrimenti le
+        // righe di timeout occuperebbero il posto dell'ultima risposta.
+        if (! $timeline->isClosedForAnswers()) {
             return;
         }
 
@@ -98,15 +100,24 @@ class MidalarioFinalizer
                 'finished_at' => now(),
             ]);
 
-            $xpService->award(
-                $attempt->user_id,
-                'midalario',
-                $quiz->id,
-                XpService::fromScore('midalario', (int) $totalScore, $questions->count() * self::MAX_SCORE_PER_QUESTION)
-            );
+            if ($quiz->is_active) {
+                $xpService->award(
+                    $attempt->user_id,
+                    'midalario',
+                    $quiz->id,
+                    XpService::fromScore('midalario', (int) $totalScore, $questions->count() * self::MAX_SCORE_PER_QUESTION)
+                );
+            }
         }
 
         $quiz->update(['midalario_status' => 'finished']);
+
+        // Midalario disattivato = sessione di prova: invisibile agli utenti
+        // (elenco, banner, promemoria), giocata solo dagli iscritti aggiunti a
+        // mano. Niente XP, badge ne' monete.
+        if (! $quiz->is_active) {
+            return;
+        }
 
         $this->assignWinnerBadges($quiz);
 

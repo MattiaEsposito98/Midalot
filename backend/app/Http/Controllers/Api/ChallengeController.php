@@ -953,9 +953,11 @@ class ChallengeController extends Controller
         }
 
         $timeline = new ChallengeLiveTimeline($challenge);
-        $window = $timeline->currentWindow();
+        // La domanda in corso, o quella appena scaduta entro il margine di
+        // latenza (clic negli ultimi istanti, richiesta arrivata dopo).
+        $window = $timeline->answerableWindowFor((int) $validated['question_id']);
 
-        if (! $window || (int) $window['question']->id !== (int) $validated['question_id']) {
+        if (! $window) {
             return response()->json(['message' => 'Tempo scaduto per questa domanda'], 403);
         }
 
@@ -977,7 +979,10 @@ class ChallengeController extends Controller
             return response()->json(['message' => 'Hai gia risposto a questa domanda'], 403);
         }
 
-        $elapsedMs = (int) $window['starts_at']->diffInMilliseconds(now());
+        $elapsedMs = min(
+            (int) $question->time_limit_seconds * 1000,
+            (int) $window['starts_at']->diffInMilliseconds(now())
+        );
 
         $scored = $this->service->scoreAnswer(
             $question,

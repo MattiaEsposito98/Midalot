@@ -294,17 +294,29 @@ class QuestionController extends Controller
 
         $question->update($data);
 
-        // 🔥 RESET RISPOSTE
-        $question->answers()->delete();
+        // Le risposte si aggiornano al loro posto (stesso ordine del form, per
+        // id). Prima venivano cancellate e ricreate: la cancellazione si
+        // portava dietro in cascata le risposte gia' date dai giocatori
+        // (quiz_answers). Il 26/11/2026 la correzione di un refuso a Midalario
+        // finito ha cancellato la domanda 1 di 13 giocatori dal riepilogo.
+        $existing = $question->answers()->orderBy('id')->get()->values();
+        $texts = array_values($request->answers);
 
-        foreach ($request->answers as $index => $answerText) {
-
-            Answer::create([
-                'question_id' => $question->id,
+        foreach ($texts as $index => $answerText) {
+            $values = [
                 'answer_text' => $answerText,
                 'is_correct' => $request->correct_answer == $index,
-            ]);
+            ];
+
+            if (isset($existing[$index])) {
+                $existing[$index]->update($values);
+            } else {
+                Answer::create(['question_id' => $question->id, ...$values]);
+            }
         }
+
+        // Solo se il numero di risposte e' diminuito (Training: da 2 a 4).
+        $existing->slice(count($texts))->each->delete();
 
         return redirect()
             ->route('admin.quizzes.questions.index', $quiz->id)

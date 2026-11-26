@@ -38,6 +38,7 @@ export function useMinigiocoAttempt(id, { retryOnWrong = false, getAdvanceDelayM
 
   const timerRef = useRef(null)
   const timeoutTriggeredRef = useRef(false)
+  const timeoutPendingRef = useRef(false)
   const finishingRef = useRef(false)
   const visibilityAlertShownRef = useRef(false)
   const currentRoundRef = useRef(null)
@@ -152,6 +153,7 @@ export function useMinigiocoAttempt(id, { retryOnWrong = false, getAdvanceDelayM
     setSubmittingSafe(false)
 
     timeoutTriggeredRef.current = false
+    timeoutPendingRef.current = false
     roundDeadlineRef.current = deadline
 
     timerRef.current = setInterval(() => {
@@ -164,7 +166,16 @@ export function useMinigiocoAttempt(id, { retryOnWrong = false, getAdvanceDelayM
       if (remainingMs <= 0 && !timeoutTriggeredRef.current) {
         timeoutTriggeredRef.current = true
         clearInterval(timerRef.current)
-        submitAnswerRef.current?.(null)
+
+        // Clic negli ultimi istanti con la risposta ancora in viaggio: il
+        // timeout partirebbe in parallelo, il server lo rifiuterebbe ("hai
+        // gia' risolto") e comparirebbe la schermata di errore. Si aspetta
+        // l'esito della risposta: il timeout serve solo se il round resta aperto.
+        if (submittingRef.current) {
+          timeoutPendingRef.current = true
+        } else {
+          submitAnswerRef.current?.(null)
+        }
       }
     }, 250)
 
@@ -279,6 +290,11 @@ export function useMinigiocoAttempt(id, { retryOnWrong = false, getAdvanceDelayM
         await goNextOrFinish()
       } else {
         setSubmittingSafe(false)
+
+        if (timeoutPendingRef.current) {
+          timeoutPendingRef.current = false
+          submitAnswerRef.current?.(null)
+        }
       }
 
       return data
