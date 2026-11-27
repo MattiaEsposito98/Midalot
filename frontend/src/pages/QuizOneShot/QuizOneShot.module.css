@@ -3,19 +3,58 @@
   padding-bottom: 40px;
 }
 
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    "header"
+    "aside"
+    "cards";
+  gap: 0 28px;
+}
+
 .header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 24px;
-  flex-wrap: wrap;
+  grid-area: header;
   margin-bottom: 28px;
 }
 
+.cards {
+  grid-area: cards;
+}
+
 .leaderboardSection {
+  grid-area: aside;
   width: 100%;
   max-width: 320px;
-  flex-shrink: 0;
+  margin-bottom: 28px;
+}
+
+/* Tablet: classifica accanto al titolo, quiz a tutta larghezza sotto */
+@media (min-width: 768px) and (max-width: 1199.98px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr) 320px;
+    grid-template-areas:
+      "header aside"
+      "cards cards";
+  }
+}
+
+/* Desktop: classifica in colonna a destra, accanto ai quiz (niente vuoto bianco) */
+@media (min-width: 1200px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr) 320px;
+    grid-template-rows: auto 1fr;
+    grid-template-areas:
+      "header aside"
+      "cards aside";
+  }
+
+  .leaderboardSection {
+    align-self: start;
+    position: sticky;
+    top: 92px;
+    margin-bottom: 0;
+  }
 }
 
 .eyebrow {

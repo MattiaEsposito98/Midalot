@@ -193,6 +193,9 @@ function QuizOneShot() {
 
   return (
     <div className={`container-wide ${styles.page}`}>
+      {/* Da xl in su la classifica sta in una colonna a destra, accanto ai quiz;
+          sotto resta tra titolo e quiz. */}
+      <div className={styles.layout}>
       <div className={styles.header}>
         <div>
           <span className={styles.eyebrow}>
@@ -204,12 +207,13 @@ function QuizOneShot() {
             Qui trovi i quiz attivi: disponibili, in corso o gia' completati.
           </p>
         </div>
-
-        <div className={styles.leaderboardSection}>
-          <WeeklyLeaderboardBox />
-        </div>
       </div>
 
+      <aside className={styles.leaderboardSection}>
+        <WeeklyLeaderboardBox />
+      </aside>
+
+      <div className={styles.cards}>
       {sortedQuizzes.length === 0 && (
         <ComingSoon
           icon="bi-grid-1x2-fill"
@@ -219,7 +223,7 @@ function QuizOneShot() {
 
       <div className="row">
         {sortedQuizzes.map((q) => (
-          <div className="col-md-6 col-xl-4 mb-4" key={q.id}>
+          <div className="col-md-6 col-xxl-4 mb-4" key={q.id}>
             <div className={`${styles.card} ${getCardClass(q.status)}`}>
               <div className={styles.cardHeader}>
                 {q.image && (
@@ -306,6 +310,8 @@ function QuizOneShot() {
             </div>
           </div>
         ))}
+      </div>
+      </div>
       </div>
     </div>
   )
