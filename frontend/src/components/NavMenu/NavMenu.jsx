@@ -11,7 +11,8 @@ import css from "./NavMenu.module.css"
  * @param {string}    label          testo del pulsante (se non c'e' `triggerContent`)
  * @param {string}    icon           icona Bootstrap del pulsante
  * @param {ReactNode} triggerContent contenuto personalizzato del pulsante (es. avatar e nome)
- * @param {Array}     items          voci (vedi menuItems.js)
+ * @param {Array}     items          voci (vedi menuItems.js); `mobileOnly` le mostra solo
+ *                                   sotto i 1200 px, `badge` aggiunge un contatore
  * @param {object}    footerItem     voce finale separata, es. Esci: { icon, title, onClick, danger }
  * @param {string}    triggerClass   stile del pulsante, preso dalla navbar che la usa
  * @param {string}    activeClass    stile aggiunto quando si e' su una pagina del gruppo
@@ -30,7 +31,9 @@ export default function NavMenu({
 }) {
   const { pathname, search } = useLocation()
   const isActive = (item) => item.test(pathname, search)
-  const active = items.some(isActive)
+  // Le voci solo-telefono (es. Sfide dentro Gioca) non accendono il
+  // pulsante: su desktop hanno gia' la loro voce nella navbar.
+  const active = items.some((item) => !item.mobileOnly && isActive(item))
 
   return (
     <div className={`dropdown ${css.wrap} ${staticOnMobile ? css.static : ""}`}>
@@ -50,13 +53,16 @@ export default function NavMenu({
 
       <ul className={`dropdown-menu ${alignEnd ? "dropdown-menu-end" : ""} shadow-sm border-0 ${css.menu}`}>
         {items.map((item) => (
-          <li key={item.to}>
+          <li key={item.to} className={item.mobileOnly ? "d-xl-none" : undefined}>
             <Link className={`dropdown-item ${css.item} ${isActive(item) ? css.itemActive : ""}`} to={item.to}>
               <span className={css.icon}>
                 <i className={`bi ${item.icon}`}></i>
               </span>
               <span>
-                <strong>{item.title}</strong>
+                <strong>
+                  {item.title}
+                  {item.badge > 0 && <span className="badge rounded-pill text-bg-danger ms-2">{item.badge}</span>}
+                </strong>
                 {item.text && <small>{item.text}</small>}
               </span>
             </Link>

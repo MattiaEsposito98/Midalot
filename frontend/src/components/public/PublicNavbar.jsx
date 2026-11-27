@@ -6,13 +6,18 @@ import XpBar from "../XpBar/XpBar"
 import UserAvatar from "../UserAvatar/UserAvatar"
 import { useChallengeCount } from "../../hooks/useChallengeCount"
 import NavMenu from "../NavMenu/NavMenu"
-import { GAME_ITEMS, AVATAR_ITEMS, PROFILE_ITEMS, SERVICE_ITEMS } from "../NavMenu/menuItems"
+import MidalarioLive from "../MidalarioLive/MidalarioLive"
+import { useMidalarioLive } from "../../hooks/useMidalarioLive"
+import { GAME_ITEMS, CHALLENGE_ITEM, AVATAR_ITEMS, PROFILE_ITEMS, SERVICE_ITEMS } from "../NavMenu/menuItems"
 
 function PublicNavbar() {
   const { user, token, logout } = useAuth()
   const navigate = useNavigate()
   const isLoggedIn = !!(user && token)
   const challengeCount = useChallengeCount(isLoggedIn)
+  const midalarioLive = useMidalarioLive(isLoggedIn)
+
+  const gameItems = [...GAME_ITEMS, { ...CHALLENGE_ITEM, badge: challengeCount }]
 
   const handleLogout = () => {
     logout()
@@ -53,6 +58,9 @@ function PublicNavbar() {
           </div>
         )}
 
+        {/* Telefono: sempre visibile, anche a menu chiuso */}
+        <MidalarioLive quiz={midalarioLive} className="d-xl-none w-100 justify-content-center mt-2" />
+
         <div className="collapse navbar-collapse" id="publicNavbar">
           {isLoggedIn && (
             <div className="d-none d-xl-flex flex-grow-1 justify-content-center">
@@ -64,9 +72,12 @@ function PublicNavbar() {
 
             {isLoggedIn ? (
               <>
-                <NavMenu label="Gioca" icon="bi-controller" items={GAME_ITEMS} triggerClass={css.navPill} activeClass={css.navPillActive} />
+                <MidalarioLive quiz={midalarioLive} className="d-none d-xl-inline-flex" />
 
-                <NavLink to="/sfide" className={css.navPill}>
+                <NavMenu label="Gioca" icon="bi-controller" items={gameItems} triggerClass={css.navPill} activeClass={css.navPillActive} />
+
+                {/* Da telefono Sfide sta dentro "Gioca" */}
+                <NavLink to="/sfide" className={`${css.navPill} d-none d-xl-inline-flex`}>
                   <i className="bi bi-lightning-charge"></i>
                   Sfide
                   {challengeCount > 0 && (

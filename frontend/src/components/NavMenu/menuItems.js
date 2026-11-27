@@ -8,6 +8,10 @@ export const GAME_ITEMS = [
   { to: "/minigiochi", icon: "bi-joystick", title: "Minigiochi", text: "Sfide veloci, punteggio in palio", test: (p) => p.startsWith("/minigiochi") },
 ]
 
+// Sfide: su desktop e' una voce a se' della navbar; da telefono (menu a
+// scomparsa, sotto i 1200 px) compare anche dentro "Gioca".
+export const CHALLENGE_ITEM = { to: "/sfide", icon: "bi-lightning-charge", title: "Sfide", text: "Sfida i tuoi amici", test: (p) => p.startsWith("/sfide"), mobileOnly: true }
+
 export const AVATAR_ITEMS = [
   { to: "/avatar", icon: "bi-person-badge", title: "Il mio avatar", text: "Personalizzalo e indossa gli oggetti", test: (p, s) => p === "/avatar" && !s.includes("vista=negozio") },
   { to: "/avatar?vista=negozio", icon: "bi-shop", title: "Negozio", text: "Spendi le tue monete", test: (p, s) => p === "/avatar" && s.includes("vista=negozio") },

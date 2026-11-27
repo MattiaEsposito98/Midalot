@@ -5,12 +5,17 @@ import XpBar from "../XpBar/XpBar"
 import UserAvatar from "../UserAvatar/UserAvatar"
 import { useChallengeCount } from "../../hooks/useChallengeCount"
 import NavMenu from "../NavMenu/NavMenu"
-import { GAME_ITEMS, AVATAR_ITEMS, PROFILE_ITEMS, SERVICE_ITEMS } from "../NavMenu/menuItems"
+import MidalarioLive from "../MidalarioLive/MidalarioLive"
+import { useMidalarioLive } from "../../hooks/useMidalarioLive"
+import { GAME_ITEMS, CHALLENGE_ITEM, AVATAR_ITEMS, PROFILE_ITEMS, SERVICE_ITEMS } from "../NavMenu/menuItems"
 
 function PrivateNavbar() {
   const { logout, user } = useAuth()
   const navigate = useNavigate()
   const challengeCount = useChallengeCount(!!user)
+  const midalarioLive = useMidalarioLive(!!user)
+
+  const gameItems = [...GAME_ITEMS, { ...CHALLENGE_ITEM, badge: challengeCount }]
 
   const handleLogout = () => {
     logout()
@@ -48,17 +53,27 @@ function PrivateNavbar() {
           <XpBar variant="navbar" />
         </div>
 
+        {/* Telefono: sempre visibile, anche a menu chiuso */}
+        <MidalarioLive quiz={midalarioLive} className="d-xl-none w-100 justify-content-center mt-2" />
+
         <div className="collapse navbar-collapse" id="privateNavbar">
           <div className="d-none d-xl-flex flex-grow-1 justify-content-center">
             <XpBar variant="navbar" />
           </div>
 
           <ul className="navbar-nav align-items-xl-center gap-xl-2">
-            <li className="nav-item">
-              <NavMenu label="Gioca" icon="bi-controller" items={GAME_ITEMS} triggerClass={css.navLink} activeClass={css.activeLink} />
-            </li>
+            {midalarioLive && (
+              <li className="nav-item d-none d-xl-block">
+                <MidalarioLive quiz={midalarioLive} />
+              </li>
+            )}
 
             <li className="nav-item">
+              <NavMenu label="Gioca" icon="bi-controller" items={gameItems} triggerClass={css.navLink} activeClass={css.activeLink} />
+            </li>
+
+            {/* Da telefono Sfide sta dentro "Gioca" */}
+            <li className="nav-item d-none d-xl-block">
               <NavLink className={({ isActive }) => `${css.navLink} ${isActive ? css.activeLink : ""}`} to="/sfide">
                 <i className="bi bi-lightning-charge"></i>
                 Sfide
