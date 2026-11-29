@@ -1,4 +1,6 @@
+import { Suspense } from "react"
 import { Outlet } from "react-router-dom"
+import PageLoader from "../components/PageLoader"
 import PublicNavbar from "../components/public/PublicNavbar"
 import Footer from "../components/public/Footer"
 
@@ -8,7 +10,9 @@ function PublicLayout() {
       <PublicNavbar />
 
       <main className="flex-grow-1 d-flex">
-        <Outlet />
+        <Suspense fallback={<PageLoader />}>
+          <Outlet />
+        </Suspense>
       </main>
 
       <Footer />

@@ -55,11 +55,12 @@ class MidalarioController extends Controller
             $data['image_path'] = $request->file('image')->store('covers', 'public');
         }
 
-        Quiz::create($data);
+        $quiz = Quiz::create($data);
 
         return redirect()
             ->route('admin.midalario.index')
-            ->with('success', 'Quiz Midalario creato.');
+            ->with('success', 'Quiz Midalario creato.')
+            ->with('announce_quiz', $this->shouldOfferAnnouncement($quiz) ? $quiz->id : null);
     }
 
     public function edit(Quiz $quiz)
@@ -88,11 +89,16 @@ class MidalarioController extends Controller
             $data['image_path'] = $request->file('image')->store('covers', 'public');
         }
 
+        $wasActive = (bool) $quiz->is_active;
         $quiz->update($data);
+
+        // Il popup per l'annuncio compare quando il Midalario diventa attivo (o e' attivo e mai annunciato).
+        $offer = $this->shouldOfferAnnouncement($quiz) && (! $wasActive || ! $quiz->announcements()->exists());
 
         return redirect()
             ->route('admin.midalario.index')
-            ->with('success', 'Quiz Midalario aggiornato.');
+            ->with('success', 'Quiz Midalario aggiornato.')
+            ->with('announce_quiz', $offer ? $quiz->id : null);
     }
 
     public function destroy(Quiz $quiz)
@@ -401,8 +407,18 @@ class MidalarioController extends Controller
             'description' => ['nullable', 'string'],
             'is_active' => ['required', 'boolean'],
             'midalario_scheduled_at' => ['required', 'date'],
+            'midalario_prize' => ['nullable', 'string', 'max:150'],
             'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png', 'max:2048'],
         ]);
+    }
+
+    /** Ha senso proporre l'email di annuncio: attivo, iscrizioni aperte, orario futuro, mai annunciato. */
+    private function shouldOfferAnnouncement(Quiz $quiz): bool
+    {
+        return $quiz->is_active
+            && $quiz->midalario_status === 'open'
+            && $quiz->midalario_scheduled_at?->isFuture()
+            && ! $quiz->announcements()->exists();
     }
 
     private function ensureMidalario(Quiz $quiz): void

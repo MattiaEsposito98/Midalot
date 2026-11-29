@@ -3,6 +3,7 @@ import { Routes, Route, Navigate, useLocation } from "react-router-dom"
 
 import { initAnalytics, trackPageview } from "./utils/analytics"
 import { captureAcquisition, persistAcquisition } from "./utils/acquisition"
+import { trackFunnel } from "./utils/funnel"
 import { useRouteSeo } from "./hooks/useRouteSeo"
 import { useCookieConsent } from "./hooks/useCookieConsent"
 import CookieBanner from "./components/CookieBanner/CookieBanner"
@@ -14,44 +15,47 @@ import TrainingLayout from "./layouts/TrainingLayout"
 import ProtectedRoute from "./routes/ProtectedRoute"
 
 import Home from "./pages/Home/Home"
-import Login from "./pages/Login/Login"
-import Register from "./pages/Register/Register"
-import QuizOneShot from "./pages/QuizOneShot/QuizOneShot"
-import Quiz from "./pages/Quiz/Quiz"
-import QuizReview from "./pages/QuizReview/QuizReview"
-import Profilo from "./pages/Profilo/Profilo"
-import Invita from "./pages/Invita/Invita"
-import SfidaAmico from "./pages/Sfide/SfidaAmico"
-import ForgotPassword from "./pages/ForgotPassword/ForgotPassword"
-import ResetPassword from "./pages/ResetPassword/ResetPassword"
-import VerificaEmail from "./pages/VerificaEmail/VerificaEmail"
-import Storico from "./pages/Storico/Storico"
-import CambiaPassword from "./pages/CambiaPassword/CambiaPassword"
-import Leaderboard from "./pages/Leaderboard/Leaderboard"
-import Sfide from "./pages/Sfide/Sfide"
-import NuovaSfida from "./pages/Sfide/NuovaSfida"
-import SfidaDettaglio from "./pages/Sfide/SfidaDettaglio"
-import SfidaPlay from "./pages/Sfide/SfidaPlay"
-import SfidaLive from "./pages/Sfide/SfidaLive"
-import Training from "./pages/Training/Training"
-import TrainingPlay from "./pages/Training/TrainingPlay"
-import TrainingLeaderboard from "./pages/Training/TrainingLeaderboard"
-import LegalPage from "./pages/Legal/LegalPage"
-import Regolamento from "./pages/Regolamento/Regolamento"
-import ChiSiamo from "./pages/ChiSiamo/ChiSiamo"
-import CreaEvento from "./pages/CreaEvento/CreaEvento"
-import ServiziDigitali from "./pages/ServiziDigitali/ServiziDigitali"
-import Classifiche from "./pages/Classifiche/Classifiche"
-import RuotaNomi from "./pages/RuotaNomi/RuotaNomi"
-import CampagnaDm from "./pages/Campagna/CampagnaDm"
-import Midalario from "./pages/Midalario/Midalario"
-import MidalarioRoom from "./pages/Midalario/MidalarioRoom"
-import MinigiochiList from "./pages/Minigiochi/MinigiochiList"
-import MinigiocoPlay from "./pages/Minigiochi/MinigiocoPlay"
-import MinigiocoReview from "./pages/Minigiochi/MinigiocoReview"
+import PageLoader from "./components/PageLoader"
 
-// Il 3D (three.js) pesa: si scarica solo quando si apre la pagina avatar.
+// Ogni pagina (tranne la home) si scarica solo quando la si apre: il primo caricamento
+// da telefono e' molto piu' leggero. Il 3D dell'avatar (three.js) resta a parte.
+const Login = lazy(() => import("./pages/Login/Login"))
+const Register = lazy(() => import("./pages/Register/Register"))
+const QuizOneShot = lazy(() => import("./pages/QuizOneShot/QuizOneShot"))
+const Quiz = lazy(() => import("./pages/Quiz/Quiz"))
+const QuizReview = lazy(() => import("./pages/QuizReview/QuizReview"))
+const Profilo = lazy(() => import("./pages/Profilo/Profilo"))
+const Invita = lazy(() => import("./pages/Invita/Invita"))
+const SfidaAmico = lazy(() => import("./pages/Sfide/SfidaAmico"))
+const ForgotPassword = lazy(() => import("./pages/ForgotPassword/ForgotPassword"))
+const ResetPassword = lazy(() => import("./pages/ResetPassword/ResetPassword"))
+const VerificaEmail = lazy(() => import("./pages/VerificaEmail/VerificaEmail"))
+const Storico = lazy(() => import("./pages/Storico/Storico"))
+const CambiaPassword = lazy(() => import("./pages/CambiaPassword/CambiaPassword"))
+const Leaderboard = lazy(() => import("./pages/Leaderboard/Leaderboard"))
+const Sfide = lazy(() => import("./pages/Sfide/Sfide"))
+const NuovaSfida = lazy(() => import("./pages/Sfide/NuovaSfida"))
+const SfidaDettaglio = lazy(() => import("./pages/Sfide/SfidaDettaglio"))
+const SfidaPlay = lazy(() => import("./pages/Sfide/SfidaPlay"))
+const SfidaLive = lazy(() => import("./pages/Sfide/SfidaLive"))
+const Training = lazy(() => import("./pages/Training/Training"))
+const TrainingPlay = lazy(() => import("./pages/Training/TrainingPlay"))
+const TrainingLeaderboard = lazy(() => import("./pages/Training/TrainingLeaderboard"))
+const LegalPage = lazy(() => import("./pages/Legal/LegalPage"))
+const Regolamento = lazy(() => import("./pages/Regolamento/Regolamento"))
+const ChiSiamo = lazy(() => import("./pages/ChiSiamo/ChiSiamo"))
+const CreaEvento = lazy(() => import("./pages/CreaEvento/CreaEvento"))
+const ServiziDigitali = lazy(() => import("./pages/ServiziDigitali/ServiziDigitali"))
+const Classifiche = lazy(() => import("./pages/Classifiche/Classifiche"))
+const RuotaNomi = lazy(() => import("./pages/RuotaNomi/RuotaNomi"))
+const CampagnaDm = lazy(() => import("./pages/Campagna/CampagnaDm"))
+const Midalario = lazy(() => import("./pages/Midalario/Midalario"))
+const MidalarioRoom = lazy(() => import("./pages/Midalario/MidalarioRoom"))
+const MinigiochiList = lazy(() => import("./pages/Minigiochi/MinigiochiList"))
+const MinigiocoPlay = lazy(() => import("./pages/Minigiochi/MinigiocoPlay"))
+const MinigiocoReview = lazy(() => import("./pages/Minigiochi/MinigiocoReview"))
 const Avatar = lazy(() => import("./pages/Avatar/Avatar"))
+
 function App() {
   const location = useLocation()
   const { consent } = useCookieConsent()
@@ -60,6 +64,7 @@ function App() {
   // Da dove arriva la visita (utm o provenienza): letta una volta all'apertura del sito.
   useEffect(() => {
     captureAcquisition()
+    trackFunnel("visita") // contatore anonimo, una volta per scheda (dopo aver letto l'origine)
   }, [])
 
   useEffect(() => {
@@ -81,6 +86,7 @@ function App() {
     <>
       <CookieBanner />
       <AvatarNews />
+      <Suspense fallback={<PageLoader />}>
       <Routes>
         {/* Indirizzo breve per i messaggi ai clienti: /ig/<settore> -> servizi digitali con origine instagram / dm */}
         <Route path="/ig/:sector?" element={<CampagnaDm />} />
@@ -128,14 +134,7 @@ function App() {
           <Route path="/storico" element={<Storico />} />
           <Route path="/profilo" element={<Profilo />} />
           <Route path="/invita" element={<Invita />} />
-          <Route
-            path="/avatar"
-            element={
-              <Suspense fallback={<div className="container py-5 text-center">Caricamento avatar...</div>}>
-                <Avatar />
-              </Suspense>
-            }
-          />
+          <Route path="/avatar" element={<Avatar />} />
           <Route path="/cambia-password" element={<CambiaPassword />} />
           <Route path="/quiz/:id/leaderboard" element={<Leaderboard />} />
           <Route path="/quiz/:id/review" element={<QuizReview />} />
@@ -154,6 +153,7 @@ function App() {
           <Route path="/minigiochi/:id/review" element={<MinigiocoReview />} />
         </Route>
       </Routes>
+      </Suspense>
     </>
   )
 }

@@ -49,6 +49,13 @@
                             ['admin.avatar.index', Route::is('admin.avatar.*'), 'bi-person-badge', 'Avatar e negozio', 0],
                         ],
                     ],
+                    'statistiche' => [
+                        'label' => 'Statistiche',
+                        'icon' => 'bi-graph-up',
+                        'items' => [
+                            ['admin.funnel.index', Route::is('admin.funnel.*'), 'bi-signpost-split', 'Percorso visitatori', 0],
+                        ],
+                    ],
                     'richieste' => [
                         'label' => 'Richieste',
                         'icon' => 'bi-inbox',

@@ -20,6 +20,12 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // Promemoria email agli iscritti un'ora prima dell'inizio di ogni Midalario.
         $schedule->command('app:send-midalario-reminders')->everyMinute()->withoutOverlapping();
+
+        // Email di annuncio dei Midalario, a lotti di 30 al minuto.
+        $schedule->command('app:send-midalario-announcements')->everyMinute()->withoutOverlapping();
+
+        // Backup dei file caricati (public/storage) ogni domenica notte: tiene gli ultimi 4.
+        $schedule->command('app:backup-uploads --keep=4')->weeklyOn(0, '03:30')->withoutOverlapping();
     })
 
     ->withMiddleware(function (Middleware $middleware) {

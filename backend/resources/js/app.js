@@ -8,3 +8,5 @@ import.meta.glob([
 ])
 
 window.generaMidalarioPdf = generaMidalarioPdf;
+// Per le pagine che aprono un popup da script (es. annuncio email del Midalario).
+window.bootstrap = bootstrap;

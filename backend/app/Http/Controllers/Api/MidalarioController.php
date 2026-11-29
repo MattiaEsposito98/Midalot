@@ -64,6 +64,7 @@ class MidalarioController extends Controller
                     'description' => $quiz->description,
                     'image' => $quiz->image_url,
                     'status' => $quiz->midalario_status,
+                    'prize' => $quiz->midalario_prize,
                     'questions_count' => $quiz->questions_count,
                     'participants_count' => $quiz->participants_count,
                     'joined' => $quiz->participants()->where('user_id', $user->id)->exists(),

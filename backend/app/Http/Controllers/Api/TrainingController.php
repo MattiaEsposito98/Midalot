@@ -11,6 +11,7 @@ use App\Models\TrainingAttempt;
 use App\Models\TrainingCategory;
 use App\Models\TrainingSubcategory;
 use App\Services\AnswerTimer;
+use App\Services\FunnelCounter;
 use App\Services\XpService;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
@@ -145,6 +146,8 @@ class TrainingController extends Controller
             'started_at' => now()->toISOString(),
         ], now()->addHours(2));
 
+        FunnelCounter::hit('training_ospite_inizio');
+
         return response()->json([
             'session_token' => $token,
             'quiz' => $this->quizPayload($quiz, $questions),
@@ -190,6 +193,8 @@ class TrainingController extends Controller
         if (! $state) {
             return response()->json(['message' => 'Sessione training scaduta'], 404);
         }
+
+        FunnelCounter::hit('training_ospite_fine');
 
         return response()->json([
             ...$this->finalResult(collect($state['answers'])),

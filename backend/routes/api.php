@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\CampaignVisitController;
 use App\Http\Controllers\Api\CookieConsentController;
 use App\Http\Controllers\Api\EventRequestController;
 use App\Http\Controllers\Api\EmailVerificationController;
+use App\Http\Controllers\Api\FunnelController;
 use App\Http\Controllers\Api\ForgotPasswordController;
 use App\Http\Controllers\Api\GuestChallengeController;
 use App\Http\Controllers\Api\MidalarioController;
@@ -45,6 +46,10 @@ Route::get('/showcase', [ShowcaseController::class, 'index']);
 
 Route::post('/cookie-consent/track', [CookieConsentController::class, 'store'])
     ->middleware('throttle:30,1');
+
+// Contatori anonimi del percorso dei visitatori (solo evento + giorno + origine della visita).
+Route::post('/funnel', [FunnelController::class, 'store'])
+    ->middleware('throttle:60,1');
 
 // Contatore anonimo delle aperture dei link di campagna (solo campagna + giorno, nessun dato personale).
 Route::post('/campaign-visit', [CampaignVisitController::class, 'store'])

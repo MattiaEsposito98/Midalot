@@ -92,6 +92,10 @@
                                             <i class="bi bi-file-earmark-pdf"></i>
                                             Genera PDF
                                         </button>
+                                        <a href="{{ route('admin.midalario.announce', $quiz) }}" class="btn btn-sm btn-outline-primary">
+                                            <i class="bi bi-envelope"></i>
+                                            Email
+                                        </a>
                                         <a href="{{ route('admin.midalario.edit', $quiz) }}" class="btn btn-sm btn-warning">
                                             Modifica
                                         </a>
@@ -111,4 +115,38 @@
             </div>
         @endif
     </section>
+
+    @php
+        $announceQuiz = session('announce_quiz') ? $quizzes->firstWhere('id', session('announce_quiz')) : null;
+    @endphp
+    @if ($announceQuiz)
+        @php $recipientsCount = \App\Models\MidalarioAnnouncement::recipients()->count(); @endphp
+        <div class="modal fade" id="announceModal" tabindex="-1" aria-labelledby="announceModalTitle" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h2 class="modal-title fs-5" id="announceModalTitle">Avvisare gli utenti via email?</h2>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Chiudi"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p class="mb-2"><strong>{{ $announceQuiz->title }}</strong> è attivo e le iscrizioni sono aperte.</p>
+                        <p class="mb-0">Puoi mandare un'email di annuncio a <strong>{{ $recipientsCount }} utenti</strong> iscritti al sito, con tema, data,
+                            premio e come funziona. Prima di inviarla vedi l'anteprima e puoi modificarla.</p>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Non ora</button>
+                        <a href="{{ route('admin.midalario.announce', $announceQuiz) }}" class="btn btn-primary">
+                            <i class="bi bi-envelope"></i> Prepara l'email
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <script>
+            document.addEventListener('DOMContentLoaded', function () {
+                const el = document.getElementById('announceModal');
+                if (el && window.bootstrap) new window.bootstrap.Modal(el).show();
+            });
+        </script>
+    @endif
 @endsection

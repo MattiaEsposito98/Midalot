@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\MinigiocoController;
 use App\Http\Controllers\Admin\MinigiocoRoundController;
 use App\Http\Controllers\Admin\PeriodLeaderboardController;
 use App\Http\Controllers\Admin\PrizeAwardController;
+use App\Http\Controllers\Admin\FunnelController as AdminFunnelController;
 use App\Http\Controllers\Admin\ProspectController;
 use App\Http\Controllers\Admin\CampaignVisitController;
 use App\Http\Controllers\Admin\ProspectSearchController;
@@ -25,6 +26,8 @@ use App\Http\Controllers\Admin\TrainingQuizController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\CityController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\Admin\MidalarioAnnouncementController;
+use App\Http\Controllers\EmailPreferenceController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
@@ -119,6 +122,16 @@ Route::middleware(['auth', 'admin'])
             ->name('midalario.reopen');
         Route::patch('midalario/{quiz}/start', [MidalarioController::class, 'start'])
             ->name('midalario.start');
+
+        // Email di annuncio del Midalario: anteprima, prova e invio a lotti.
+        Route::get('midalario/{quiz}/annuncio', [MidalarioAnnouncementController::class, 'create'])
+            ->name('midalario.announce');
+        Route::post('midalario/{quiz}/annuncio', [MidalarioAnnouncementController::class, 'store'])
+            ->name('midalario.announce.store');
+        Route::post('midalario/{quiz}/annuncio/anteprima', [MidalarioAnnouncementController::class, 'preview'])
+            ->name('midalario.announce.preview');
+        Route::post('midalario/{quiz}/annuncio/prova', [MidalarioAnnouncementController::class, 'test'])
+            ->name('midalario.announce.test');
 
         Route::get('itunes/search', [ITunesController::class, 'search'])
             ->name('itunes.search');
@@ -267,9 +280,17 @@ Route::middleware(['auth', 'admin'])
         Route::get('classifica-premi', [PeriodLeaderboardController::class, 'index'])
             ->name('period-leaderboard.index');
 
+        Route::get('percorso-visitatori', [AdminFunnelController::class, 'index'])
+            ->name('funnel.index');
+
         Route::get('premi-monete', [PrizeAwardController::class, 'index'])
             ->name('prize-awards.index');
     });
+
+// Link "non voglio piu' ricevere gli annunci dei Midalario" nelle email (firmato).
+Route::get('/email/annunci-midalario/stop/{user}', [EmailPreferenceController::class, 'unsubscribeMidalario'])
+    ->middleware(['signed', 'throttle:20,1'])
+    ->name('midalario-emails.unsubscribe');
 
 Route::get('/cities/search', [CityController::class, 'search'])
     ->middleware('throttle:60,1')

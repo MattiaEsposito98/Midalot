@@ -1,4 +1,6 @@
+import { Suspense } from "react"
 import { Outlet } from "react-router-dom"
+import PageLoader from "../components/PageLoader"
 import { useAuth } from "../context/useAuth"
 import PublicNavbar from "../components/public/PublicNavbar"
 import PrivateNavbar from "../components/private/PrivateNavbar"
@@ -12,7 +14,9 @@ function TrainingLayout() {
       {token ? <PrivateNavbar /> : <PublicNavbar />}
 
       <main className="flex-grow-1">
-        <Outlet />
+        <Suspense fallback={<PageLoader />}>
+          <Outlet />
+        </Suspense>
       </main>
 
       {!token && <Footer />}

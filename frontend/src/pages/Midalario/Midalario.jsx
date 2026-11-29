@@ -81,6 +81,12 @@ function Midalario() {
 
                   <h2 className={styles.cardTitle}>{quiz.title}</h2>
                   <p className={styles.cardDescription}>{quiz.description || "Nessuna descrizione"}</p>
+                  {quiz.prize && (
+                    <p className="mb-0 fw-semibold">
+                      <i className="bi bi-trophy-fill text-warning me-1" aria-hidden="true"></i>
+                      Premio: {quiz.prize}
+                    </p>
+                  )}
                 </div>
               </div>
 

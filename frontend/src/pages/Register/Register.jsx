@@ -8,6 +8,7 @@ import { API_BASE } from "../../service/api"
 import { readGuestKey } from "../../utils/guestChallenge"
 import { trackEvent } from "../../utils/analytics"
 import { acquisitionPayload } from "../../utils/acquisition"
+import { trackFunnel } from "../../utils/funnel"
 
 
 const REF_KEY = "midalot_ref"
@@ -26,6 +27,11 @@ function Register() {
 
   // Sfida giocata da ospite: /register?ref=CODICE&sfida=TOKEN (la chiave e' nel browser)
   const guestToken = searchParams.get("sfida") || ""
+
+  // Contatore anonimo del percorso: pagina di registrazione aperta (una volta per scheda).
+  useEffect(() => {
+    trackFunnel("registrazione_aperta")
+  }, [])
 
   // Link di invito di un amico: /register?ref=CODICE
   useEffect(() => {

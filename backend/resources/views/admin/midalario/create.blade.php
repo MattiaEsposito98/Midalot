@@ -44,6 +44,11 @@
                         <input type="datetime-local" class="form-control" name="midalario_scheduled_at" required value="{{ old('midalario_scheduled_at') }}">
                         <small class="admin-muted">Mostra il conto alla rovescia ai giocatori in sala d'attesa. Il quiz <strong>non parte da solo</strong>: il via lo dai tu con "Avvia".</small>
                     </div>
+                    <div class="full">
+                        <label class="form-label" for="midalario_prize">Premio (opzionale)</label>
+                        <input class="form-control" id="midalario_prize" name="midalario_prize" maxlength="150" placeholder="Es. Buono Amazon da 10 euro" value="{{ old('midalario_prize') }}">
+                        <small class="admin-muted">Compare nell'email di annuncio e nella pagina del Midalario. Lascia vuoto se non c'è un premio.</small>
+                    </div>
                 </div>
 
                 <div class="d-flex justify-content-end gap-2 mt-4">

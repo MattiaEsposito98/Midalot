@@ -4,6 +4,7 @@ import { useSEO } from "../../hooks/useSEO"
 import { leggiElencoNomi } from "../../utils/leggiElencoNomi"
 import { trackEvent } from "../../utils/analytics"
 import { captureToolCampaign } from "../../utils/acquisition"
+import { trackFunnel } from "../../utils/funnel"
 import styles from "./RuotaNomi.module.css"
 
 const R = 640
@@ -97,6 +98,10 @@ export default function RuotaNomi() {
   const audioRef = useRef(null)
   const melodiaRef = useRef({ timer: null, step: 0 })
   const mutoRef = useRef(false)
+
+  useEffect(() => {
+    trackFunnel("ruota_vista")
+  }, [])
 
   useEffect(() => {
     nomiRef.current = nomi
@@ -270,6 +275,7 @@ export default function RuotaNomi() {
     setSpinning(true)
     musicaStart()
     trackEvent("wheel_spin", { names: Math.min(nomi.length, 1000) })
+    trackFunnel("ruota_usata")
 
     const start = angleRef.current
     const totale = (8 + Math.random() * 4) * 2 * Math.PI + Math.random() * 2 * Math.PI

@@ -7,6 +7,7 @@ use App\Models\DailyLoginBonus;
 use App\Models\User;
 use App\Models\UserLogin;
 use App\Services\AvatarService;
+use App\Services\FunnelCounter;
 use App\Services\XpService;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\Request;
@@ -99,6 +100,8 @@ class AuthController extends Controller
         }
 
         event(new Registered($user));
+
+        FunnelCounter::hit('iscrizione');
 
         return response()->json([
             'message' => 'Utente registrato correttamente',

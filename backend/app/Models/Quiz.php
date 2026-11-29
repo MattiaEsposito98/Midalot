@@ -24,6 +24,7 @@ class Quiz extends Model
         'leaderboard_visible',
         'midalario_status',
         'midalario_scheduled_at',
+        'midalario_prize',
         'midalario_started_at',
         'midalario_reminder_sent_for',
     ];
@@ -92,5 +93,11 @@ class Quiz extends Model
     public function participants()
     {
         return $this->hasMany(QuizParticipant::class);
+    }
+
+    /** Email di annuncio inviate per questo Midalario. */
+    public function announcements()
+    {
+        return $this->hasMany(MidalarioAnnouncement::class);
     }
 }
