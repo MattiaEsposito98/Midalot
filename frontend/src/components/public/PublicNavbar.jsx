@@ -111,6 +111,11 @@ function PublicNavbar() {
                   Training
                 </NavLink>
 
+                <NavLink to="/ruota-dei-nomi" className={css.navPill}>
+                  <i className="bi bi-bullseye"></i>
+                  Ruota dei nomi
+                </NavLink>
+
                 <NavLink to="/chi-siamo" className={css.navPill}>
                   <i className="bi bi-info-circle-fill"></i>
                   Chi siamo

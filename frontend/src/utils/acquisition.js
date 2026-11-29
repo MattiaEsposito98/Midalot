@@ -124,6 +124,29 @@ export function captureCampaign({ source, medium, campaign }) {
   }
 }
 
+/**
+ * Chi clicca un invito dentro una pagina strumento (es. la ruota dei nomi): l'origine vera della visita
+ * (Google, Instagram...) resta, e si aggiunge solo l'etichetta della campagna. Se la visita non aveva
+ * un'origine (accesso diretto) l'origine diventa lo strumento stesso. Un utm scritto nel link interno
+ * non servirebbe: gli utm si leggono solo all'apertura del sito.
+ */
+export function captureToolCampaign(tool) {
+  const session = safeStorage("sessionStorage")
+  const campaign = cleanTag(tool)
+  if (!session || !campaign) return
+
+  const current = readJson(session, SESSION_KEY)
+  const next = current?.source
+    ? { ...current, campaign }
+    : { source: campaign, medium: "strumento", campaign, utm: false }
+
+  try {
+    session.setItem(SESSION_KEY, JSON.stringify(next))
+  } catch {
+    // niente da fare
+  }
+}
+
 /** Solo con il consenso ai cookie analitici: conserva la prima origine per 30 giorni. */
 export function persistAcquisition() {
   const local = safeStorage("localStorage")

@@ -6,6 +6,7 @@ export const GAME_ITEMS = [
   { to: "/midalario", icon: "bi-broadcast", title: "Il Midalario", text: "Il quiz live con tutti gli altri", test: (p) => p.startsWith("/midalario") },
   { to: "/training", icon: "bi-lightning-charge-fill", title: "Training", text: "Allenati per categoria", test: (p) => p.startsWith("/training") },
   { to: "/minigiochi", icon: "bi-joystick", title: "Minigiochi", text: "Sfide veloci, punteggio in palio", test: (p) => p.startsWith("/minigiochi") },
+  { to: "/ruota-dei-nomi", icon: "bi-bullseye", title: "Ruota dei nomi", text: "Estrai un nome a caso (nessun punteggio)", test: (p) => p.startsWith("/ruota-dei-nomi") },
 ]
 
 // Sfide: su desktop e' una voce a se' della navbar; da telefono (menu a
