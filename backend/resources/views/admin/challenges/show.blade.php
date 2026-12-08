@@ -100,7 +100,13 @@
                                     <span class="badge bg-success">Finita</span>
                                     <div class="small admin-muted">{{ $attempt->finished_at?->format('d/m H:i') }}</div>
                                 @elseif ($attempt)
+                                    @php $lastAt = $attempt->answers->max('created_at') ?? $attempt->started_at; @endphp
                                     <span class="badge bg-warning text-dark">In corso</span>
+                                    <div class="small admin-muted">
+                                        {{ $attempt->answers->count() }} / {{ $questions->count() }} risposte
+                                        · iniziata {{ $attempt->started_at?->format('d/m H:i') }}
+                                        · ultima attività {{ $lastAt?->format('d/m H:i') }}
+                                    </div>
                                 @else
                                     <span class="badge bg-secondary">Non iniziata</span>
                                 @endif

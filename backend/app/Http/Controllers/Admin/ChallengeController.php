@@ -25,7 +25,12 @@ class ChallengeController extends Controller
         $mode = $request->get('mode', 'all');
         $search = trim((string) $request->get('search', ''));
 
-        $challenges = Challenge::with(['challenger', 'participants.user', 'attempts'])
+        // Per chi ha iniziato ma non finito: quante risposte ha dato e quando l'ultima.
+        $challenges = Challenge::with([
+            'challenger',
+            'participants.user',
+            'attempts' => fn ($q) => $q->withCount('answers')->withMax('answers', 'created_at'),
+        ])
             ->when(in_array($status, self::STATUSES, true), fn ($q) => $q->where('status', $status))
             ->when(in_array($mode, ['async', 'live'], true), fn ($q) => $q->where('mode', $mode))
             ->when($search !== '', function ($q) use ($search) {

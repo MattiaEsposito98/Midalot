@@ -271,12 +271,21 @@
                                     @foreach ($invitees as $p)
                                         @php
                                             $pc = $participantConfig[$p->status] ?? ['label' => $p->status, 'class' => 'bg-secondary'];
-                                            $done = $challenge->attempts->firstWhere('user_id', $p->user_id)?->completed;
+                                            $att = $challenge->attempts->firstWhere('user_id', $p->user_id);
+                                            $done = $att?->completed;
+                                            $lastAt = $att?->answers_max_created_at ? \Illuminate\Support\Carbon::parse($att->answers_max_created_at) : $att?->started_at;
                                         @endphp
                                         <div class="small">
                                             <a href="{{ route('admin.users.show', $p->user_id) }}" class="text-decoration-none">{{ $p->user->nickname }}</a>
                                             @if ($done)
                                                 <span class="badge bg-success">ha giocato</span>
+                                            @elseif ($att)
+                                                {{-- Ha premuto "Inizia" ma non ha finito: mostra a che punto e' --}}
+                                                <span class="badge {{ $att->answers_count > 0 ? 'bg-primary' : 'bg-warning text-dark' }}"
+                                                      title="Ultima attivita': {{ $lastAt?->format('d/m H:i') }}">
+                                                    ha iniziato {{ $att->answers_count }}/{{ \App\Models\Challenge::QUESTIONS_COUNT }}
+                                                </span>
+                                                <span class="admin-muted">{{ $lastAt?->diffForHumans() }}</span>
                                             @else
                                                 <span class="badge {{ $pc['class'] }}">{{ $pc['label'] }}</span>
                                             @endif
