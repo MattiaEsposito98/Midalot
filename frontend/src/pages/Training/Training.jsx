@@ -8,18 +8,96 @@ import { formatQuizScore } from "../../utils/quizScore"
 import { API_BASE } from "../../service/api"
 import UserAvatar from "../../components/UserAvatar/UserAvatar"
 import UserTitle from "../../components/UserAvatar/UserTitle"
+import TrainingCard from "./TrainingCard"
+import { SORTS, isNewQuiz, matchesSearch } from "./trainingUtils"
+
+const SHOWCASE_COUNT = 6
+
+function authHeaders(token) {
+  return token ? { Accept: "application/json", Authorization: `Bearer ${token}` } : { Accept: "application/json" }
+}
+
+/** Barra con ricerca, ordine e (per chi e' collegato) "nascondi i gia' giocati". */
+function Toolbar({ params, setParam, showSort = true, showHidePlayed = false, placeholder }) {
+  const q = params.get("q") || ""
+  const sort = params.get("sort") || ""
+  const hide = params.get("nascondi") === "1"
+
+  return (
+    <div className={styles.toolbar}>
+      <div className={styles.searchBox}>
+        <i className="bi bi-search"></i>
+        <input
+          type="search"
+          value={q}
+          onChange={(e) => setParam("q", e.target.value)}
+          placeholder={placeholder}
+          aria-label="Cerca un training"
+          className={styles.searchInput}
+        />
+        {q && (
+          <button type="button" className={styles.clearBtn} onClick={() => setParam("q", "")} aria-label="Cancella la ricerca">
+            <i className="bi bi-x-lg"></i>
+          </button>
+        )}
+      </div>
+
+      {showSort && (
+        <select
+          className={`form-select ${styles.sortSelect}`}
+          value={sort}
+          onChange={(e) => setParam("sort", e.target.value)}
+          aria-label="Ordina i training"
+        >
+          <option value="">Ordina: consigliati</option>
+          {Object.entries(SORTS).map(([key, item]) => (
+            <option key={key} value={key}>
+              Ordina: {item.label}
+            </option>
+          ))}
+        </select>
+      )}
+
+      {showHidePlayed && (
+        <label className={styles.checkLabel}>
+          <input type="checkbox" checked={hide} onChange={(e) => setParam("nascondi", e.target.checked ? "1" : "")} />
+          Nascondi quelli già giocati
+        </label>
+      )}
+    </div>
+  )
+}
 
 function Training() {
   const { categorySlug } = useParams()
-  const [searchParams] = useSearchParams()
+  const [searchParams, setSearchParams] = useSearchParams()
   const subcategorySlug = searchParams.get("subcategory") || ""
+  const q = searchParams.get("q") || ""
+  const sortKey = searchParams.get("sort") || ""
+  const catFilter = searchParams.get("cat") || ""
+  const hidePlayed = searchParams.get("nascondi") === "1"
+  const showAll = searchParams.get("tutti") === "1"
   const { token } = useAuth()
   const [categories, setCategories] = useState([])
+  const [allQuizzes, setAllQuizzes] = useState([])
   const [categoryData, setCategoryData] = useState(null)
   const [progress, setProgress] = useState(null)
   const [leaderboard, setLeaderboard] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
+
+  // Aggiorna un parametro dell'indirizzo senza riempire la cronologia: l'indirizzo resta condivisibile.
+  function setParam(key, value) {
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev)
+        if (value) next.set(key, value)
+        else next.delete(key)
+        return next
+      },
+      { replace: true }
+    )
+  }
 
   useEffect(() => {
     async function loadBase() {
@@ -27,25 +105,25 @@ function Training() {
         setLoading(true)
         setError("")
 
-        const res = await fetch(`${API_BASE}/api/training/categories`, {
-          headers: { Accept: "application/json" },
-        })
-        const data = await res.json()
+        const [catsRes, quizzesRes] = await Promise.all([
+          fetch(`${API_BASE}/api/training/categories`, { headers: { Accept: "application/json" } }),
+          fetch(`${API_BASE}/api/training/quizzes`, { headers: authHeaders(token) }),
+        ])
+        const catsData = await catsRes.json()
 
-        if (!res.ok) {
-          setError(data.message || "Errore nel caricamento del training")
+        if (!catsRes.ok) {
+          setError(catsData.message || "Errore nel caricamento del training")
           return
         }
 
-        setCategories(data.categories || [])
+        setCategories(catsData.categories || [])
+        if (quizzesRes.ok) {
+          const quizzesData = await quizzesRes.json()
+          setAllQuizzes(quizzesData.quizzes || [])
+        }
 
         if (token) {
-          const progressRes = await fetch(`${API_BASE}/api/training/progress`, {
-            headers: {
-              Accept: "application/json",
-              Authorization: `Bearer ${token}`,
-            },
-          })
+          const progressRes = await fetch(`${API_BASE}/api/training/progress`, { headers: authHeaders(token) })
           const progressData = await progressRes.json()
           if (progressRes.ok) setProgress(progressData)
         }
@@ -73,7 +151,7 @@ function Training() {
 
         const query = subcategorySlug ? `?subcategory=${encodeURIComponent(subcategorySlug)}` : ""
         const res = await fetch(`${API_BASE}/api/training/categories/${categorySlug}/quizzes${query}`, {
-          headers: { Accept: "application/json" },
+          headers: authHeaders(token),
         })
         const data = await res.json()
 
@@ -86,10 +164,7 @@ function Training() {
 
         if (token) {
           const leaderboardRes = await fetch(`${API_BASE}/api/training/categories/${categorySlug}/leaderboard`, {
-            headers: {
-              Accept: "application/json",
-              Authorization: `Bearer ${token}`,
-            },
+            headers: authHeaders(token),
           })
           const leaderboardData = await leaderboardRes.json()
           if (leaderboardRes.ok) setLeaderboard(leaderboardData)
@@ -115,6 +190,42 @@ function Training() {
     if (!subcategorySlug) return null
     return (categoryData?.subcategories || []).find((sub) => sub.slug === subcategorySlug) || null
   }, [categoryData, subcategorySlug])
+
+  // --- Pagina principale: novita', piu' giocati, risultati filtrati ---
+  const newest = useMemo(() => [...allQuizzes].sort(SORTS.new.compare), [allQuizzes])
+  const recent = useMemo(() => {
+    const fresh = newest.filter(isNewQuiz)
+    return (fresh.length > 0 ? fresh : newest).slice(0, SHOWCASE_COUNT)
+  }, [newest])
+  const popular = useMemo(
+    () =>
+      [...allQuizzes]
+        .filter((quiz) => (quiz.plays_count || 0) > 0)
+        .sort(SORTS.popular.compare)
+        .slice(0, SHOWCASE_COUNT),
+    [allQuizzes]
+  )
+
+  const filtersActive = Boolean(q || catFilter || sortKey || hidePlayed || showAll)
+  const results = useMemo(() => {
+    if (!filtersActive) return []
+    const sorter = (SORTS[sortKey] || SORTS.new).compare
+    return allQuizzes
+      .filter((quiz) => (!catFilter || quiz.category?.slug === catFilter) && matchesSearch(quiz, q) && !(hidePlayed && quiz.played))
+      .sort(sorter)
+  }, [allQuizzes, filtersActive, q, catFilter, sortKey, hidePlayed])
+
+  // --- Pagina di categoria: ricerca e ordine sui training della categoria ---
+  const categoryQuizzes = useMemo(() => {
+    if (!categoryData) return []
+    const sorter = sortKey ? SORTS[sortKey]?.compare : null
+    const list = categoryData.quizzes.filter((quiz) => matchesSearch(quiz, q) && !(hidePlayed && quiz.played))
+    return sorter ? [...list].sort(sorter) : list
+  }, [categoryData, q, sortKey, hidePlayed])
+
+  function clearFilters() {
+    setSearchParams({}, { replace: true })
+  }
 
   useSEO(
     categoryData
@@ -200,39 +311,139 @@ function Training() {
       )}
 
       {!categorySlug && (
-        <section className={styles.section}>
-          <h2 className={styles.sectionTitle}>Scegli una categoria</h2>
-          <div className={styles.grid}>
-            {categories.map((category) => {
-              const stats = progressBySlug[category.slug]
-              return (
-                <div className={styles.card} key={category.id}>
-                  <div className={styles.cardHeader}>
-                    {category.image && (
-                      <div className={styles.cardImageWrap}>
-                        <img src={category.image} alt="" className={styles.cardImage} />
-                      </div>
-                    )}
-                    <div className={styles.cardHeaderText}>
-                      <h3 className={styles.cardTitle}>{category.name}</h3>
-                      <p className={`${styles.muted} mb-0`}>{category.description || "Training disponibili per questa categoria."}</p>
-                    </div>
-                  </div>
-                  <div className="d-grid gap-2 mt-3">
-                    {stats && (
-                      <small className={styles.muted}>
-                        Miglior punteggio: <strong>{formatQuizScore(stats.best_score)}</strong>
-                      </small>
-                    )}
-                    <Link to={`/training/${category.slug}`} className="btn btn-primary">
-                      Apri categoria
-                    </Link>
-                  </div>
+        <>
+          <section className={styles.section}>
+            <Toolbar
+              params={searchParams}
+              setParam={setParam}
+              showHidePlayed={Boolean(token)}
+              placeholder={`Cerca tra ${allQuizzes.length} training (es. Disney, Harry Potter, capitali...)`}
+            />
+
+            <div className={styles.chipBar} role="group" aria-label="Filtra per categoria">
+              <button
+                type="button"
+                className={`${styles.chip} ${!catFilter ? styles.chipActive : ""}`}
+                onClick={() => setParam("cat", "")}
+              >
+                Tutte
+              </button>
+              {categories.map((category) => (
+                <button
+                  type="button"
+                  key={category.id}
+                  className={`${styles.chip} ${catFilter === category.slug ? styles.chipActive : ""}`}
+                  onClick={() => setParam("cat", catFilter === category.slug ? "" : category.slug)}
+                >
+                  {category.name} <span className={styles.chipCount}>{category.quizzes_count}</span>
+                </button>
+              ))}
+            </div>
+          </section>
+
+          {filtersActive ? (
+            <section className={styles.section}>
+              <div className={styles.resultsHeader}>
+                <h2 className={`${styles.sectionTitle} mb-0`}>
+                  {results.length} {results.length === 1 ? "training trovato" : "training trovati"}
+                </h2>
+                <button type="button" className="btn btn-outline-secondary btn-sm" onClick={clearFilters}>
+                  Azzera i filtri
+                </button>
+              </div>
+              <div className={styles.resultsGrid}>
+                {results.map((quiz) => (
+                  <TrainingCard key={quiz.id} quiz={quiz} token={token} showCategory />
+                ))}
+              </div>
+              {results.length === 0 && (
+                <div className="alert alert-info mb-0 mt-3">
+                  Nessun training corrisponde alla ricerca. Prova con un'altra parola o azzera i filtri.
                 </div>
-              )
-            })}
-          </div>
-        </section>
+              )}
+            </section>
+          ) : (
+            <>
+              {recent.length > 0 && (
+                <section className={styles.section}>
+                  <div className={styles.resultsHeader}>
+                    <h2 className={`${styles.sectionTitle} mb-0`}>
+                      <i className="bi bi-stars"></i> Novità
+                    </h2>
+                    <button type="button" className="btn btn-outline-secondary btn-sm" onClick={() => setParam("sort", "new")}>
+                      Vedi tutte le novità
+                    </button>
+                  </div>
+                  <div className={styles.resultsGrid}>
+                    {recent.map((quiz) => (
+                      <TrainingCard key={quiz.id} quiz={quiz} token={token} showCategory />
+                    ))}
+                  </div>
+                </section>
+              )}
+
+              {popular.length > 0 && (
+                <section className={styles.section}>
+                  <div className={styles.resultsHeader}>
+                    <h2 className={`${styles.sectionTitle} mb-0`}>
+                      <i className="bi bi-fire"></i> I più giocati
+                    </h2>
+                    <button type="button" className="btn btn-outline-secondary btn-sm" onClick={() => setParam("sort", "popular")}>
+                      Vedi la classifica completa
+                    </button>
+                  </div>
+                  <div className={styles.resultsGrid}>
+                    {popular.map((quiz) => (
+                      <TrainingCard key={quiz.id} quiz={quiz} token={token} showCategory />
+                    ))}
+                  </div>
+                </section>
+              )}
+
+              <section className={styles.section}>
+                <div className={styles.resultsHeader}>
+                  <h2 className={`${styles.sectionTitle} mb-0`}>Scegli una categoria</h2>
+                  <button type="button" className="btn btn-outline-secondary btn-sm" onClick={() => setParam("tutti", "1")}>
+                    Vedi tutti i {allQuizzes.length} training
+                  </button>
+                </div>
+                <div className={styles.grid}>
+                  {categories.map((category) => {
+                    const stats = progressBySlug[category.slug]
+                    return (
+                      <div className={styles.card} key={category.id}>
+                        <div className={styles.cardHeader}>
+                          {category.image && (
+                            <div className={styles.cardImageWrap}>
+                              <img src={category.image} alt="" className={styles.cardImage} loading="lazy" />
+                            </div>
+                          )}
+                          <div className={styles.cardHeaderText}>
+                            <h3 className={styles.cardTitle}>{category.name}</h3>
+                            <p className={`${styles.muted} mb-0`}>{category.description || "Training disponibili per questa categoria."}</p>
+                            <small className={styles.muted}>
+                              {category.quizzes_count} training
+                            </small>
+                          </div>
+                        </div>
+                        <div className="d-grid gap-2 mt-3">
+                          {stats && (
+                            <small className={styles.muted}>
+                              Miglior punteggio: <strong>{formatQuizScore(stats.best_score)}</strong>
+                            </small>
+                          )}
+                          <Link to={`/training/${category.slug}`} className="btn btn-primary">
+                            Apri categoria
+                          </Link>
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+              </section>
+            </>
+          )}
+        </>
       )}
 
       {categorySlug && categoryData && (
@@ -247,6 +458,15 @@ function Training() {
                 Categorie
               </Link>
             </div>
+
+            {(categoryData.quizzes.length > 4 || q || sortKey || hidePlayed) && (
+              <Toolbar
+                params={searchParams}
+                setParam={setParam}
+                showHidePlayed={Boolean(token)}
+                placeholder={`Cerca in ${categoryData.category.name}`}
+              />
+            )}
 
             {categoryData.subcategories?.length > 0 && (
               <div className={styles.subcategorySection}>
@@ -299,40 +519,22 @@ function Training() {
             )}
 
             <div>
-              <div className={styles.quizGrid}>
-                {categoryData.quizzes.map((quiz) => (
-                  <div className={styles.card} key={quiz.id}>
-                    <div className={styles.cardHeader}>
-                      {quiz.image && (
-                        <div className={styles.cardImageWrap}>
-                          <img src={quiz.image} alt="" className={styles.cardImage} />
-                        </div>
-                      )}
-                      <div className={styles.cardHeaderText}>
-                        <h3 className={styles.cardTitle}>{quiz.title}</h3>
-                        <p className={styles.muted}>{quiz.description || "Quiz di allenamento"}</p>
-                        <small className={styles.muted}>
-                          Domande: {quiz.question_mode === "all" ? "tutte" : quiz.question_mode}
-                        </small>
-                      </div>
-                    </div>
-                    <div className="d-grid gap-2 mt-3">
-                      <Link to={`/training/play/${quiz.id}`} className="btn btn-primary">
-                        Inizia training
-                      </Link>
-                      {token && quiz.leaderboard_visible && (
-                        <Link to={`/training/play/${quiz.id}/leaderboard`} className="btn btn-outline-warning">
-                          <i className="bi bi-trophy-fill"></i>
-                          Classifica
-                        </Link>
-                      )}
-                    </div>
-                  </div>
+              <div className={styles.resultsGrid}>
+                {categoryQuizzes.map((quiz) => (
+                  <TrainingCard key={quiz.id} quiz={quiz} token={token} />
                 ))}
               </div>
 
               {categoryData.quizzes.length === 0 && (
                 <div className="alert alert-info mb-0">Nessun training disponibile in questa categoria.</div>
+              )}
+              {categoryData.quizzes.length > 0 && categoryQuizzes.length === 0 && (
+                <div className="alert alert-info mb-0">
+                  Nessun training corrisponde alla ricerca.{" "}
+                  <button type="button" className="btn btn-link p-0 align-baseline" onClick={() => setParam("q", "")}>
+                    Cancella la ricerca
+                  </button>
+                </div>
               )}
             </div>
           </section>

@@ -24,6 +24,49 @@ class TrainingApiTest extends TestCase
             ->assertJsonPath('categories.0.quizzes_count', 1);
     }
 
+    public function test_elenco_unico_dei_training_include_solo_quelli_giocabili(): void
+    {
+        $first = $this->createTrainingQuiz(5);
+        $category = $first->trainingCategory;
+        $this->createTrainingQuiz(5, ['category' => $category, 'title' => 'Troppo pochi', 'training_question_mode' => '10']);
+        $this->createTrainingQuiz(5, ['category' => $category, 'title' => 'Spento', 'is_active' => false]);
+
+        $response = $this->getJson('/api/training/quizzes')->assertOk();
+
+        $this->assertCount(1, $response->json('quizzes'));
+        $response->assertJsonPath('quizzes.0.title', 'Training Anime')
+            ->assertJsonPath('quizzes.0.category.slug', 'anime')
+            ->assertJsonPath('quizzes.0.plays_count', 0)
+            ->assertJsonPath('quizzes.0.played', false);
+    }
+
+    public function test_elenco_training_segna_quelli_gia_giocati_dallutente(): void
+    {
+        $user = $this->createUser();
+        $quiz = $this->createTrainingQuiz(5);
+
+        TrainingAttempt::create([
+            'quiz_id' => $quiz->id,
+            'training_category_id' => $quiz->training_category_id,
+            'user_id' => $user->id,
+            'question_ids' => [],
+            'started_at' => now(),
+            'finished_at' => now(),
+            'score' => 4200,
+            'total_time' => 1000,
+            'correct_answers' => 3,
+            'total_questions' => 5,
+            'completed' => true,
+        ]);
+
+        $this->getJson('/api/training/quizzes')->assertJsonPath('quizzes.0.played', false)
+            ->assertJsonPath('quizzes.0.plays_count', 1);
+
+        $this->actingAs($user, 'sanctum')->getJson('/api/training/quizzes')
+            ->assertJsonPath('quizzes.0.played', true)
+            ->assertJsonPath('quizzes.0.best_score', 4200);
+    }
+
     public function test_guest_can_complete_training_without_persisting_attempt(): void
     {
         $quiz = $this->createTrainingQuiz(5);

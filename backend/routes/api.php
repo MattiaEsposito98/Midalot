@@ -75,6 +75,7 @@ Route::get('/leaderboard/weeks', [PeriodLeaderboardController::class, 'available
 Route::get('/leaderboard/months', [PeriodLeaderboardController::class, 'availableMonths']);
 
 Route::get('/training/categories', [TrainingController::class, 'categories']);
+Route::get('/training/quizzes', [TrainingController::class, 'index']);
 Route::get('/training/categories/{categorySlug}/quizzes', [TrainingController::class, 'categoryQuizzes']);
 Route::get('/training/quizzes/{quiz}', [TrainingController::class, 'show']);
 Route::post('/training/quizzes/{quiz}/guest-start', [TrainingController::class, 'guestStart'])

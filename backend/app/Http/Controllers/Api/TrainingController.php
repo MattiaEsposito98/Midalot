@@ -63,6 +63,32 @@ class TrainingController extends Controller
         return response()->json(['categories' => $categories]);
     }
 
+    /**
+     * Elenco unico di tutti i Training giocabili, per ricerca, filtri e ordine
+     * lato frontend. Pubblico; se c'e' un utente collegato aggiunge se ha gia'
+     * giocato ogni Training e il suo miglior punteggio.
+     */
+    public function index(Request $request)
+    {
+        $quizzes = Quiz::where('type', 'training')
+            ->where('is_active', true)
+            ->whereHas('trainingCategory', fn ($q) => $q->where('is_active', true))
+            ->with(['trainingCategory', 'trainingSubcategory'])
+            ->withCount([
+                'questions',
+                'trainingAttempts as plays_count' => fn ($q) => $q->where('completed', true),
+            ])
+            ->get()
+            ->filter(fn ($quiz) => $this->isPlayable($quiz))
+            ->values();
+
+        $mine = $this->myBestScores($request);
+
+        return response()->json([
+            'quizzes' => $quizzes->map(fn ($quiz) => $this->withMyResult($this->quizSummary($quiz), $mine)),
+        ]);
+    }
+
     public function categoryQuizzes(Request $request, string $categorySlug)
     {
         $category = TrainingCategory::where('slug', $categorySlug)
@@ -85,7 +111,10 @@ class TrainingController extends Controller
             ->where('training_category_id', $category->id)
             ->where('is_active', true)
             ->with('trainingSubcategory')
-            ->withCount('questions');
+            ->withCount([
+                'questions',
+                'trainingAttempts as plays_count' => fn ($q) => $q->where('completed', true),
+            ]);
 
         if ($selectedSubcategorySlug) {
             $selectedSubcategory = TrainingSubcategory::where('training_category_id', $category->id)
@@ -100,7 +129,7 @@ class TrainingController extends Controller
             ->get()
             ->filter(fn ($quiz) => $this->isPlayable($quiz))
             ->values()
-            ->map(fn ($quiz) => $this->quizSummary($quiz));
+            ->map(fn ($quiz) => $this->withMyResult($this->quizSummary($quiz), $this->myBestScores($request)));
 
         return response()->json([
             'category' => [
@@ -486,6 +515,35 @@ class TrainingController extends Controller
             'question_mode' => $quiz->training_question_mode,
             'questions_count' => $quiz->questions_count,
             'leaderboard_visible' => (bool) $quiz->leaderboard_visible,
+            'created_at' => $quiz->created_at?->toIso8601String(),
+            'plays_count' => isset($quiz->plays_count) ? (int) $quiz->plays_count : null,
+        ];
+    }
+
+    /** Miglior punteggio dell'utente collegato per ogni Training completato (vuoto per gli ospiti). */
+    private function myBestScores(Request $request): \Illuminate\Support\Collection
+    {
+        $user = $request->user('sanctum');
+
+        if (! $user) {
+            return collect();
+        }
+
+        return TrainingAttempt::where('user_id', $user->id)
+            ->where('completed', true)
+            ->selectRaw('quiz_id, MAX(score) as best_score')
+            ->groupBy('quiz_id')
+            ->pluck('best_score', 'quiz_id');
+    }
+
+    private function withMyResult(array $summary, \Illuminate\Support\Collection $mine): array
+    {
+        $played = $mine->has($summary['id']);
+
+        return [
+            ...$summary,
+            'played' => $played,
+            'best_score' => $played ? (int) $mine[$summary['id']] : null,
         ];
     }
 
