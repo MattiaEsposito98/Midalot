@@ -35,6 +35,9 @@ class PrizeAwardController extends Controller
 
         $rows = DB::table('prize_awards')
             ->join('users', 'users.id', '=', 'prize_awards.user_id')
+            // Solo i premi per posizione: i regali degli eventi del negozio (kind "event",
+            // uno per utente) stanno nella pagina Eventi del negozio.
+            ->whereIn('prize_awards.kind', ['monthly', 'midalario'])
             ->when($kind, fn ($q) => $q->where('prize_awards.kind', $kind))
             ->orderByDesc('prize_awards.created_at')
             ->orderBy('prize_awards.position')

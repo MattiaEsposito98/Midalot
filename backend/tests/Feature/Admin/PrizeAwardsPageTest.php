@@ -83,6 +83,21 @@ class PrizeAwardsPageTest extends TestCase
             ->assertDontSee('Midalario conclusi senza premi in monete');
     }
 
+    public function test_i_regali_degli_eventi_del_negozio_non_rompono_la_pagina(): void
+    {
+        // Il regalo di Natale (kind "event") rompeva la pagina con un errore 500.
+        $utente = User::factory()->create(['nickname' => 'regalato', 'is_admin' => false]);
+        DB::table('prize_awards')->insert([
+            'user_id' => $utente->id, 'kind' => 'event', 'ref' => '1', 'label' => 'Regalo: Natale',
+            'position' => 0, 'coins' => 100, 'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        $this->actingAs($this->admin())->get(route('admin.prize-awards.index'))
+            ->assertOk()
+            ->assertDontSee('Regalo: Natale')
+            ->assertSee('Regali degli eventi del negozio');
+    }
+
     public function test_filtro_per_tipo(): void
     {
         $quiz = $this->midalario('Midalario Filtro', 'running', ['solo_midalario' => 9000]);

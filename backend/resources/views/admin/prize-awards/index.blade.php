@@ -161,6 +161,7 @@
                 <a href="{{ route('admin.prize-awards.index') }}" class="btn btn-sm {{ ! $kind ? 'btn-dark' : 'btn-outline-dark' }}">Tutti</a>
                 <a href="{{ route('admin.prize-awards.index', ['kind' => 'monthly']) }}" class="btn btn-sm {{ $kind === 'monthly' ? 'btn-dark' : 'btn-outline-dark' }}">Classifica mensile</a>
                 <a href="{{ route('admin.prize-awards.index', ['kind' => 'midalario']) }}" class="btn btn-sm {{ $kind === 'midalario' ? 'btn-dark' : 'btn-outline-dark' }}">Midalario</a>
+                <a href="{{ route('admin.shop-events.index') }}" class="btn btn-sm btn-outline-secondary ms-auto"><i class="bi bi-gift"></i> Regali degli eventi del negozio</a>
             </div>
 
             @forelse ($events as $event)
