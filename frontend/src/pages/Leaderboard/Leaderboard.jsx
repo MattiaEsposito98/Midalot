@@ -127,7 +127,7 @@ function Leaderboard({ kind = "quiz" }) {
             <strong className={styles.summaryValue}>{results.length}</strong>
           </div>
 
-          {myResult?.completed && (
+          {myResult?.completed && (kind === "midalario" || kind === "minigioco" || data.quiz?.review_available) && (
             <Link to={reviewPath} className="btn btn-outline-primary">
               <i className="bi bi-clipboard-check"></i>
               {kind === "minigioco" ? "Rivedi il mio minigioco" : "Rivedi il mio quiz"}

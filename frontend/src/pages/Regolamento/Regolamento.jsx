@@ -46,7 +46,8 @@ const articles = [
           "Accesso e Partecipazione: I Quiz One Shot sono creati dagli Amministratori e sono aperti a tutti gli utenti registrati sulla piattaforma.",
           "Tentativi consentiti: Ogni quiz One Shot può essere completato una sola volta.",
           "Gestione delle interruzioni: Qualora la sessione si interrompa per qualsiasi motivo (problemi di connessione, chiusura accidentale del browser, ecc.), il sistema chiude automaticamente il tentativo salvando in modo definitivo il punteggio accumulato fino al momento dell'interruzione. Il quiz non potrà essere ripreso: il punteggio registrato al momento dell'interruzione sarà considerato il punteggio finale.",
-          "Visualizzazione risposte: Durante lo svolgimento del quiz non viene mostrato l'esito delle singole risposte. Le risposte corrette saranno consultabili esclusivamente al termine del quiz.",
+          "Eliminazione: Nei Quiz One Shot una risposta sbagliata o il mancato invio della risposta entro il tempo massimo (\"Non risposta\") comporta l'eliminazione immediata dal quiz. Le domande vengono proposte una alla volta e la sessione si chiude all'eliminazione: all'utente resta il punteggio ottenuto con le risposte corrette date fino a quel momento (senza alcuna detrazione) e non vengono mostrate le domande successive. Il quiz si considera completato se si risponde correttamente a tutte le domande.",
+          "Visualizzazione risposte: Durante lo svolgimento del quiz non viene mostrata la risposta corretta. Il riepilogo con le domande e le risposte corrette è consultabile esclusivamente al termine della disponibilità del quiz (alla data di scadenza indicata), non prima, per garantire la regolarità della competizione.",
           "Classifica Premi: Nella sezione \"Classifiche\" è sempre consultabile la Classifica Premi, con filtri settimanale e mensile a solo scopo informativo. Ai fini dell'assegnazione del premio rileva esclusivamente la classifica mensile, il cui punteggio è determinato dalla somma dei punteggi ottenuti dall'utente nei Quiz One Shot, nei Minigiochi (Art. 2.4) e dai Bonus di Accesso Giornaliero (Art. 3.4) maturati nel medesimo mese solare. Il Training non concorre alla Classifica Premi ed ha una classifica propria, distinta, per categoria (Art. 2.3).",
           "Premi e Riconoscimenti: Al termine di ciascun mese, agli utenti che si saranno classificati nelle posizioni più alte della Classifica Premi mensile (una o più posizioni; in caso di parità anche più utenti) potranno essere assegnati uno o più premi e/o riconoscimenti. Il numero delle posizioni premiate, la natura e la quantità di ciascun premio (a titolo puramente esemplificativo: premi di modico valore, badge digitali, monete di gioco, oggetti o personalizzazioni dell'avatar, o una combinazione di questi) sono stabiliti di volta in volta a insindacabile discrezione degli organizzatori, possono variare da un mese all'altro e sono comunicati con le modalità ritenute più opportune, senza che ciò richieda modifica al presente regolamento. I riconoscimenti digitali sono accreditati in automatico e senza necessità di alcuna richiesta; un eventuale badge di vincitore è visibile pubblicamente accanto al nickname per il periodo stabilito dagli organizzatori.",
         ],
@@ -89,7 +90,7 @@ const articles = [
     icon: "bi-calculator-fill",
     title: "ART. 3 – Sistema di punteggio e calcolo dei punti",
     blocks: [
-      { type: "p", text: "Il sistema di calcolo del punteggio è uniforme per tutte le modalità di gioco (One Shot, Midalario e Training)." },
+      { type: "p", text: "Il sistema di calcolo del punteggio è uniforme per tutte le modalità di gioco (One Shot, Midalario e Training). Nei Quiz One Shot, dove una risposta sbagliata o non data elimina dal quiz (Art. 2.1), i punti sono dati dalla sola somma delle risposte corrette e non si applicano i malus dell'Art. 3.2." },
       { type: "p", text: "3.1. Risposta Corretta e Bonus Velocità" },
       {
         type: "ul",
@@ -101,7 +102,7 @@ const articles = [
         ],
       },
       { type: "p", text: "Esempio pratico (Domanda con tempo massimo di 10 secondi): risposta corretta in 4,200 secondi → 87,40 punti; risposta corretta in 4,900 secondi → 85,30 punti." },
-      { type: "p", text: "3.2. Malus (Penalità)" },
+      { type: "p", text: "3.2. Malus (Penalità) – applicabili al Midalario e al Training, non ai Quiz One Shot (Art. 2.1)" },
       {
         type: "ul",
         items: [
@@ -302,7 +303,7 @@ function buildRegolamentoPdf() {
   doc.setFont("helvetica", "italic")
   doc.setFontSize(8.5)
   doc.setTextColor("#647084")
-  doc.text("Ultimo aggiornamento: 22 settembre 2026 — midalot.live", pageWidth / 2, y, { align: "center" })
+  doc.text("Ultimo aggiornamento: 8 dicembre 2026 — midalot.live", pageWidth / 2, y, { align: "center" })
 
   const pageCount = doc.internal.getNumberOfPages()
   for (let i = 1; i <= pageCount; i++) {

@@ -36,7 +36,8 @@ function getQuizStatusClass(status) {
 }
 
 function getQuizLink(quiz) {
-  if (quiz.status === "completed") return `/quiz/${quiz.id}/review`
+  // Il riepilogo con le risposte si apre solo a quiz terminato.
+  if (quiz.status === "completed") return quiz.review_available ? `/quiz/${quiz.id}/review` : `/quiz/${quiz.id}/leaderboard`
   return `/quiz/${quiz.id}`
 }
 

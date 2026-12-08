@@ -57,6 +57,8 @@ class UserQuizController extends Controller
                     'expired' => $isExpired && !$completed,
                     'disponibile_fino_a' => $quiz->disponibile_fino_a?->toIso8601String(),
                     'archived' => $quiz->isArchived(),
+                    // Domande e risposte giuste si rivedono solo a quiz scaduto (prima servirebbero a passarle ad altri account).
+                    'review_available' => $quiz->isExpired(),
                     'questions_count' => $quiz->questions_count,
                     'avg_time' => $quiz->questions_avg_time_limit_seconds,
                     'total_time' => $quiz->questions_sum_time_limit_seconds,
@@ -139,49 +141,28 @@ class UserQuizController extends Controller
     }
 
     /**
-     * Domande del quiz per il gioco (senza mai l'indicazione della risposta giusta),
-     * in ordine casuale. Usata dall'avvio del tentativo.
+     * Una domanda per il gioco, senza mai l'indicazione della risposta giusta.
+     * Le domande si mandano UNA alla volta (start e risposta precedente): chi
+     * viene eliminato non vede mai le successive.
      */
-    public static function playQuestions(Quiz $quiz): array
+    public static function playQuestion(\App\Models\Question $question): array
     {
-        $quiz->load([
-            'questions' => function ($q) {
-                $q->inRandomOrder()
-                    ->select(
-                        'id',
-                        'quiz_id',
-                        'question_text',
-                        'image_path',
-                        'audio_path',
-                        'audio_source',
-                        'itunes_preview_url',
-                        'audio_start_seconds',
-                        'audio_end_seconds',
-                        'video_path',
-                        'time_limit_seconds'
-                    );
-            },
-            'questions.answers:id,question_id,answer_text'
-        ]);
+        $question->loadMissing('answers:id,question_id,answer_text');
 
-        return $quiz->questions->map(function ($question) {
-                    return [
-                        'id' => $question->id,
-                        'question_text' => $question->question_text,
-                        'image' => $question->image_path ? asset('storage/' . $question->image_path) : null,
-                        'audio' => $question->resolvedAudioUrl(),
-                        'audio_start_seconds' => $question->audio_start_seconds,
-                        'audio_end_seconds' => $question->audio_end_seconds,
-                        'video' => $question->video_path ? asset('storage/' . $question->video_path) : null,
-                        'time_limit_seconds' => $question->time_limit_seconds,
-                        'answers' => $question->answers->map(function ($answer) {
-                            return [
-                                'id' => $answer->id,
-                                'answer_text' => $answer->answer_text,
-                            ];
-                        }),
-                    ];
-                })->values()->all();
+        return [
+            'id' => $question->id,
+            'question_text' => $question->question_text,
+            'image' => $question->image_path ? asset('storage/' . $question->image_path) : null,
+            'audio' => $question->resolvedAudioUrl(),
+            'audio_start_seconds' => $question->audio_start_seconds,
+            'audio_end_seconds' => $question->audio_end_seconds,
+            'video' => $question->video_path ? asset('storage/' . $question->video_path) : null,
+            'time_limit_seconds' => $question->time_limit_seconds,
+            'answers' => $question->answers->map(fn ($answer) => [
+                'id' => $answer->id,
+                'answer_text' => $answer->answer_text,
+            ])->values(),
+        ];
     }
 
     public function review(Request $request, Quiz $quiz)
@@ -204,6 +185,15 @@ class UserQuizController extends Controller
         if (!$attempt) {
             return response()->json([
                 'message' => 'Devi completare il quiz prima di poter vedere il riepilogo'
+            ], 403);
+        }
+
+        // Finche' il quiz e' aperto domande e risposte corrette non si rivedono:
+        // chi finiva con un account le passava agli altri.
+        if (! $quiz->isExpired()) {
+            return response()->json([
+                'message' => 'Il riepilogo con le risposte sarà disponibile quando il quiz sarà terminato.',
+                'review_available' => false,
             ], 403);
         }
 
@@ -322,6 +312,7 @@ class UserQuizController extends Controller
             'quiz' => [
                 'id' => $quiz->id,
                 'title' => $quiz->title,
+                'review_available' => $quiz->isExpired(),
             ],
             'results' => $results
         ]);

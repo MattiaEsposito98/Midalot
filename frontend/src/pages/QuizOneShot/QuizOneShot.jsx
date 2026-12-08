@@ -107,13 +107,19 @@ function QuizOneShot() {
             Quiz completato
           </button>
 
-          <Link
-            to={`/quiz/${q.id}/review`}
-            className="btn btn-outline-primary w-100"
-          >
-            <i className="bi bi-clipboard-check"></i>
-            Rivedi quiz
-          </Link>
+          {q.review_available ? (
+            <Link
+              to={`/quiz/${q.id}/review`}
+              className="btn btn-outline-primary w-100"
+            >
+              <i className="bi bi-clipboard-check"></i>
+              Rivedi quiz
+            </Link>
+          ) : (
+            <small className="text-muted text-center">
+              <i className="bi bi-lock-fill"></i> Domande e risposte si potranno rivedere a quiz terminato
+            </small>
+          )}
 
           {q.leaderboard_visible && (
             <Link
@@ -204,7 +210,7 @@ function QuizOneShot() {
           </span>
           <h1 className={styles.title}>Quiz One Shot</h1>
           <p className={styles.subtitle}>
-            Qui trovi i quiz attivi: disponibili, in corso o gia' completati.
+            Qui trovi i quiz attivi: disponibili, in corso o gia' completati. Attenzione: una risposta sbagliata o il tempo scaduto ti elimina dal quiz.
           </p>
         </div>
       </div>

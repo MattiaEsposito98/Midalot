@@ -13,16 +13,13 @@ use App\Services\XpService;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 class QuizPlayController extends Controller
 {
     private const CORRECT_ANSWER_BASE_SCORE = 7000;
 
     private const MAX_SPEED_BONUS = 3000;
-
-    private const WRONG_ANSWER_PENALTY_RATE = 0.10;
-
-    private const TIMEOUT_PENALTY_RATE = 0.05;
 
     public function start(Request $request, Quiz $quiz)
     {
@@ -61,20 +58,29 @@ class QuizPlayController extends Controller
             ], 403);
         }
 
+        // L'ordine delle domande lo decide il server e resta fisso per il tentativo:
+        // il browser riceve UNA domanda alla volta (chi viene eliminato non vede le altre).
+        $order = $quiz->questions()->inRandomOrder()->pluck('id')->all();
+
+        if (count($order) === 0) {
+            return response()->json(['message' => 'Questo quiz non ha domande'], 403);
+        }
+
         $attempt = QuizAttempt::create([
             'quiz_id' => $quiz->id,
             'user_id' => $user->id,
             'started_at' => now(),
             'completed' => false,
             'score' => 0,
+            'question_order' => $order,
         ]);
 
         return response()->json([
             'message' => 'Quiz avviato',
             'attempt_id' => $attempt->id,
             'completed' => false,
-            // Le domande arrivano solo adesso, a tempo avviato.
-            'questions' => UserQuizController::playQuestions($quiz),
+            'total_questions' => count($order),
+            'question' => UserQuizController::playQuestion(Question::findOrFail($order[0])),
         ], 201);
     }
 
@@ -129,6 +135,17 @@ class QuizPlayController extends Controller
             ], 403);
         }
 
+        // Si risponde nell'ordine deciso dal server, una domanda alla volta.
+        $order = $attempt->question_order ?: $attempt->quiz->questions()->inRandomOrder()->pluck('id')->all();
+        $answeredIds = QuizAnswer::where('attempt_id', $attempt->id)->pluck('question_id')->all();
+        $expectedId = collect($order)->first(fn ($id) => ! in_array($id, $answeredIds, true));
+
+        if ($expectedId === null || (int) $expectedId !== (int) $question->id) {
+            return response()->json([
+                'message' => 'Domanda non valida in questo punto del quiz',
+            ], 422);
+        }
+
         $maxTimeMs = (int) $question->time_limit_seconds * 1000;
 
         // Il tempo non puo' essere deciso solo dal client: si parte dall'ultimo
@@ -148,14 +165,9 @@ class QuizPlayController extends Controller
         $isTimeout = false;
         $isWrong = false;
         $score = 0;
-        $currentScore = max(
-            0,
-            (int) QuizAnswer::where('attempt_id', $attempt->id)->sum('score')
-        );
 
         if ($request->answer_id === null) {
             $isTimeout = true;
-            $score = -$this->calculatePenalty($currentScore, self::TIMEOUT_PENALTY_RATE);
         } else {
             $answer = Answer::where('id', $request->answer_id)
                 ->where('question_id', $question->id)
@@ -175,7 +187,6 @@ class QuizPlayController extends Controller
                 $score = self::CORRECT_ANSWER_BASE_SCORE + $speedBonus;
             } else {
                 $isWrong = true;
-                $score = -$this->calculatePenalty($currentScore, self::WRONG_ANSWER_PENALTY_RATE);
             }
         }
 
@@ -200,11 +211,38 @@ class QuizPlayController extends Controller
             ], 403);
         }
 
+        // Risposta sbagliata o tempo scaduto: eliminato, il quiz finisce qui col
+        // punteggio delle risposte giuste date fino a quel momento.
+        $eliminated = ! $isCorrect;
+        $remaining = collect($order)
+            ->reject(fn ($id) => in_array($id, [...$answeredIds, $question->id], true))
+            ->values();
+
+        if ($eliminated || $remaining->isEmpty()) {
+            $closed = $this->closeAttempt($attempt, $user->id);
+
+            return response()->json([
+                'correct' => $isCorrect,
+                'wrong' => $isWrong,
+                'timeout' => $isTimeout,
+                'score' => $score,
+                'eliminated' => $eliminated,
+                'finished' => true,
+                'answered' => count($answeredIds) + 1,
+                'correct_answers' => $closed['correct_answers'],
+                'total_questions' => count($order),
+                'result' => $closed,
+            ]);
+        }
+
         return response()->json([
-            'correct' => $isCorrect,
-            'wrong' => $isWrong,
-            'timeout' => $isTimeout,
+            'correct' => true,
+            'wrong' => false,
+            'timeout' => false,
             'score' => $score,
+            'eliminated' => false,
+            'finished' => false,
+            'next_question' => UserQuizController::playQuestion(Question::findOrFail($remaining->first())),
         ]);
     }
 
@@ -237,35 +275,57 @@ class QuizPlayController extends Controller
             ], 403);
         }
 
-        $totalScore = QuizAnswer::where('attempt_id', $attempt->id)->sum('score');
-        $totalTime = QuizAnswer::where('attempt_id', $attempt->id)->sum('time_taken');
-
-        $attempt->update([
-            'score' => $totalScore,
-            'total_time' => $totalTime,
-            'completed' => true,
-            'finished_at' => now(),
-        ]);
-
-        $maxScore = $attempt->quiz->questions()->count()
-            * (self::CORRECT_ANSWER_BASE_SCORE + self::MAX_SPEED_BONUS);
-
-        $xp = (new XpService())->award(
-            $user->id,
-            'quiz',
-            $attempt->id,
-            XpService::fromScore('quiz', (int) $totalScore, $maxScore)
-        );
+        $closed = $this->closeAttempt($attempt, $user->id);
 
         return response()->json([
-            'score' => $totalScore,
-            'xp_awarded' => $xp['awarded'] ?? 0,
-            'xp' => $xp['xp'] ?? null,
+            'score' => $closed['score'],
+            'xp_awarded' => $closed['xp_awarded'],
+            'xp' => $closed['xp'],
         ]);
     }
 
-    private function calculatePenalty(int $currentScore, float $penaltyRate): int
+    /**
+     * Chiude il tentativo (punteggio, tempo, XP). Idempotente: se e' gia'
+     * chiuso restituisce i dati salvati senza dare altri XP.
+     *
+     * @return array{score:int, xp_awarded:int, xp:mixed, correct_answers:int}
+     */
+    private function closeAttempt(QuizAttempt $attempt, int $userId): array
     {
-        return min($currentScore, (int) round($currentScore * $penaltyRate));
+        return DB::transaction(function () use ($attempt, $userId) {
+            $locked = QuizAttempt::whereKey($attempt->id)->lockForUpdate()->first();
+            $correct = (int) QuizAnswer::where('attempt_id', $locked->id)->where('is_correct', true)->count();
+
+            if ($locked->completed) {
+                return ['score' => (int) $locked->score, 'xp_awarded' => 0, 'xp' => null, 'correct_answers' => $correct];
+            }
+
+            $totalScore = (int) QuizAnswer::where('attempt_id', $locked->id)->sum('score');
+            $totalTime = (int) QuizAnswer::where('attempt_id', $locked->id)->sum('time_taken');
+
+            $locked->update([
+                'score' => $totalScore,
+                'total_time' => $totalTime,
+                'completed' => true,
+                'finished_at' => now(),
+            ]);
+
+            $maxScore = $locked->quiz->questions()->count()
+                * (self::CORRECT_ANSWER_BASE_SCORE + self::MAX_SPEED_BONUS);
+
+            $xp = (new XpService())->award(
+                $userId,
+                'quiz',
+                $locked->id,
+                XpService::fromScore('quiz', $totalScore, $maxScore)
+            );
+
+            return [
+                'score' => $totalScore,
+                'xp_awarded' => (int) ($xp['awarded'] ?? 0),
+                'xp' => $xp['xp'] ?? null,
+                'correct_answers' => $correct,
+            ];
+        });
     }
 }

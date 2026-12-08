@@ -30,6 +30,7 @@ function Quiz() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
   const [currentIndex, setCurrentIndex] = useState(0)
+  const [currentQuestion, setCurrentQuestion] = useState(null)
   const [timeLeft, setTimeLeft] = useState(0)
   const [questionStartedAt, setQuestionStartedAt] = useState(null)
   const [selectedAnswerId, setSelectedAnswerId] = useState(null)
@@ -42,16 +43,10 @@ function Quiz() {
   const finishingRef = useRef(false)
   const visibilityAlertShownRef = useRef(false)
   const currentQuestionRef = useRef(null)
-  const currentIndexRef = useRef(0)
   const questionDeadlineRef = useRef(null)
   const submittingRef = useRef(false)
   const questionLockedRef = useRef(false)
-  const quizRef = useRef(null)
   const initedKeyRef = useRef(null)
-
-  const currentQuestion = useMemo(() => {
-    return quiz?.questions?.[currentIndex] || null
-  }, [quiz, currentIndex])
 
   const shuffledAnswers = useMemo(() => {
     if (!currentQuestion?.answers) return []
@@ -70,12 +65,7 @@ function Quiz() {
 
   useEffect(() => {
     currentQuestionRef.current = currentQuestion
-    currentIndexRef.current = currentIndex
-  }, [currentQuestion, currentIndex])
-
-  useEffect(() => {
-    quizRef.current = quiz
-  }, [quiz])
+  }, [currentQuestion])
 
   useEffect(() => {
     const initKey = `${id}:${token}`
@@ -90,6 +80,7 @@ function Quiz() {
         setQuiz(null)
         setAttemptId(null)
         setCurrentIndex(0)
+        setCurrentQuestion(null)
         setResult(null)
 
         const quizRes = await fetch(`${API_BASE}/api/quizzes/${id}`, {
@@ -121,9 +112,11 @@ function Quiz() {
           return
         }
 
-        // Le domande arrivano con l'avvio (a tempo partito); "|| quizData" serve
-        // solo finche' il backend non e' aggiornato.
-        setQuiz({ ...quizData.quiz, questions: startData.questions || quizData.quiz.questions || [] })
+        // Il server manda UNA domanda alla volta: parte dall'avvio, le altre
+        // arrivano con ogni risposta giusta. Una risposta sbagliata o il tempo
+        // scaduto elimina e chiude il quiz.
+        setQuiz({ ...quizData.quiz, total_questions: startData.total_questions || quizData.quiz.total_questions })
+        setCurrentQuestion(startData.question || null)
         setAttemptId(startData.attempt_id)
       } catch (err) {
         logError(err)
@@ -229,24 +222,26 @@ function Quiz() {
     }
   }, [attemptId, result])
 
-  async function goNextOrFinish() {
-    const quizData = quizRef.current
-    const index = currentIndexRef.current
-
-    if (!quizData) return
-
-    const isLast = index >= quizData.questions.length - 1
-
-    if (isLast) {
-      await finishQuiz()
+  function applyAnswerResponse(data) {
+    if (data.finished) {
+      finishingRef.current = true
+      clearInterval(timerRef.current)
+      trackEvent("game_complete", { game_type: "quiz_one_shot" })
+      setResult({
+        score: data.result?.score ?? 0,
+        xpAwarded: data.result?.xp_awarded,
+        xp: data.result?.xp,
+        eliminated: Boolean(data.eliminated),
+        timeout: Boolean(data.timeout),
+        answered: data.answered,
+        correctAnswers: data.correct_answers,
+        total: data.total_questions,
+      })
       return
     }
 
-    setCurrentIndex((prev) => {
-      const next = prev + 1
-      currentIndexRef.current = next
-      return next
-    })
+    setCurrentIndex((prev) => prev + 1)
+    setCurrentQuestion(data.next_question)
   }
 
   async function handleTimeout() {
@@ -284,7 +279,7 @@ function Quiz() {
         return
       }
 
-      await goNextOrFinish()
+      applyAnswerResponse(data)
     } catch (err) {
       logError(err)
       setError("Errore di connessione")
@@ -331,52 +326,12 @@ function Quiz() {
       }
 
       await new Promise((resolve) => setTimeout(resolve, 250))
-      await goNextOrFinish()
+      applyAnswerResponse(data)
     } catch (err) {
       logError(err)
       setError("Errore di connessione")
     } finally {
       setSubmittingSafe(false)
-    }
-  }
-
-  async function finishQuiz() {
-    if (!attemptId || finishingRef.current) return
-
-    finishingRef.current = true
-    clearInterval(timerRef.current)
-
-    try {
-      const res = await fetch(`${API_BASE}/api/quiz/finish`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-          Accept: "application/json",
-        },
-        body: JSON.stringify({
-          attempt_id: attemptId,
-        }),
-      })
-
-      const data = await res.json()
-
-      if (!res.ok) {
-        setError(data.message || "Errore nella chiusura del quiz")
-        return
-      }
-
-      trackEvent("game_complete", { game_type: "quiz_one_shot" })
-      setResult({
-        score: data.score,
-        xpAwarded: data.xp_awarded,
-        xp: data.xp,
-      })
-    } catch (err) {
-      logError(err)
-      setError("Errore di connessione durante la chiusura del quiz")
-    } finally {
-      finishingRef.current = false
     }
   }
 
@@ -413,15 +368,21 @@ function Quiz() {
   }
 
   if (result) {
+    const lost = result.eliminated
     return (
       <div className={styles.centerBox}>
         <div className={styles.resultCard}>
           <div className={styles.resultIcon}>
-            <i className="bi bi-trophy-fill"></i>
+            <i className={lost ? "bi bi-x-octagon-fill" : "bi bi-trophy-fill"}></i>
           </div>
-          <h1 className={styles.resultTitle}>Quiz completato</h1>
+          <h1 className={styles.resultTitle}>{lost ? "Sei stato eliminato" : "Quiz completato"}</h1>
           <p className={styles.resultSubtitle}>
-            Hai terminato tutte le domande del quiz.
+            {lost
+              ? `${result.timeout ? "Tempo scaduto" : "Risposta sbagliata"} alla domanda ${result.answered} di ${result.total}. Il quiz finisce qui e tieni i punti delle risposte giuste.`
+              : "Hai risposto correttamente a tutte le domande del quiz."}
+          </p>
+          <p className={styles.resultSubtitle}>
+            Risposte corrette: <strong>{result.correctAnswers ?? 0}</strong> su {result.total}
           </p>
           <div className={styles.scoreBox}>
             <span className={styles.scoreLabel}>Punteggio finale</span>
@@ -431,16 +392,15 @@ function Quiz() {
           <button className="btn btn-primary" onClick={handleBackToQuizOneShot}>
             Torna ai Quiz One Shot
           </button>
-          <Link to={`/quiz/${id}/review`} className="btn btn-outline-primary">
-            <i className="bi bi-clipboard-check"></i>
-            Rivedi il quiz
-          </Link>
           {quiz?.leaderboard_visible && (
             <Link to={`/quiz/${id}/leaderboard`} className="btn btn-warning">
               <i className="bi bi-trophy-fill"></i>
               Classifica
             </Link>
           )}
+          <small className={styles.resultSubtitle}>
+            Domande e risposte corrette si potranno rivedere quando il quiz sarà terminato.
+          </small>
         </div>
       </div>
     )
