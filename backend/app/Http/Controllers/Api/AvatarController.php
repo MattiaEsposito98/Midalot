@@ -166,6 +166,8 @@ class AvatarController extends Controller
             // Vetrina della settimana: gli oggetti hanno gia' lo sconto nel catalogo.
             'showcase' => \Illuminate\Support\Arr::only($this->avatar->showcase(), ['ends_at', 'discount', 'keys']),
             'promo' => $this->avatar->promotion(),
+            // Eventi del negozio in corso (es. Settimana dei supereroi): riquadro con conto alla rovescia.
+            'events' => $this->avatar->activeEvents(),
             'coins' => (int) $user->fresh()->coins,
             'level' => XpService::info((int) $user->xp_total)['level'],
             'unseen' => $this->avatar->unseen($user)->pluck('key'),

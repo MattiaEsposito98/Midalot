@@ -24,6 +24,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // Email di annuncio dei Midalario, a lotti di 30 al minuto.
         $schedule->command('app:send-midalario-announcements')->everyMinute()->withoutOverlapping();
 
+        // Monete regalo all'inizio degli eventi del negozio (una sola volta per evento).
+        $schedule->command('app:send-shop-event-gifts')->everyMinute()->withoutOverlapping();
+
         // Backup dei file caricati (public/storage) ogni domenica notte: tiene gli ultimi 4.
         $schedule->command('app:backup-uploads --keep=4')->weeklyOn(0, '03:30')->withoutOverlapping();
     })

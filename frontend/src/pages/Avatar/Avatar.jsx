@@ -358,9 +358,22 @@ export default function Avatar() {
 
   const shopItems = applyShopFilters(catalog.filter((it) => it.price != null && (tab === "all" || it.slot === tab)))
   // In "Tutto" (senza filtri) la vetrina sta in un riquadro a parte; altrimenti gli oggetti in vetrina restano nella lista con lo sconto.
-  const featured = tab === "all" && !filtering ? shopItems.filter((it) => it.showcase) : []
+  // Eventi del negozio in corso (es. Settimana dei supereroi): un riquadro ciascuno, in "Tutto" senza filtri.
+  const eventBlocks =
+    tab === "all" && !filtering
+      ? (data?.events || [])
+          .map((ev) => ({
+            ev,
+            items: shopItems
+              .filter((it) => ev.exclusive_keys.includes(it.key) || ev.sale_keys.includes(it.key))
+              .sort((a, b) => Number(b.exclusive) - Number(a.exclusive)),
+          }))
+          .filter((b) => b.items.length > 0)
+      : []
+  const inEvent = new Set(eventBlocks.flatMap((b) => b.items.map((it) => it.key)))
+  const featured = tab === "all" && !filtering ? shopItems.filter((it) => it.showcase && !inEvent.has(it.key)) : []
   const regular = shopItems
-    .filter((it) => !featured.includes(it))
+    .filter((it) => !featured.includes(it) && !inEvent.has(it.key))
     .sort((a, b) => Number(b.exclusive) - Number(a.exclusive))
   const shopSlots = SLOTS.filter((s) => catalog.some((it) => it.price != null && it.slot === s.key))
 
@@ -593,6 +606,28 @@ export default function Avatar() {
                     {shopItems.length} {shopItems.length === 1 ? "oggetto" : "oggetti"}
                   </div>
                 )}
+                {eventBlocks.map(({ ev, items }) => (
+                  <div key={ev.id} className={`${styles.showcase} ${styles.eventBox}`}>
+                    <div className={styles.showcaseHead}>
+                      <strong>
+                        <i className={`bi ${ev.icon || "bi-calendar-event"}`}></i> {ev.name}
+                      </strong>
+                      <span>
+                        {ev.sale_live && ev.discount > 0 && ev.sale_keys.length > 0
+                          ? `Sconto ${ev.discount}% · finisce tra ${timeLeft(ev.ends_at)}`
+                          : `Esclusivi in vendita ancora per ${timeLeft(ev.exclusives_until || ev.ends_at)}`}
+                      </span>
+                    </div>
+                    {ev.description && <p className={styles.showcaseNote}>{ev.description}</p>}
+                    <div className={styles.grid}>{items.map(shopCard)}</div>
+                    {ev.exclusive_keys.length > 0 && (
+                      <p className={styles.showcaseNote}>
+                        <i className="bi bi-gem"></i> Gli oggetti esclusivi si comprano solo durante l'evento: dopo spariscono dal negozio, ma chi li ha
+                        comprati li tiene per sempre.
+                      </p>
+                    )}
+                  </div>
+                ))}
                 {featured.length > 0 && (
                   <div className={styles.showcase}>
                     <div className={styles.showcaseHead}>

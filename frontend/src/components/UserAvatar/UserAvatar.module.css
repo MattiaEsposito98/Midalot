@@ -148,6 +148,27 @@
   content: "✨";
 }
 
+/* Esclusivi degli eventi del negozio */
+.frame[data-frame="cornice_multiverso"]::before {
+  content: "";
+  background: conic-gradient(#ff3df2, #3dd6ff, #ffd54a, #5b2fc9, #ff3df2);
+  animation: spin 4s linear infinite;
+}
+
+.frame[data-frame="cornice_multiverso"]::after {
+  content: "🌌";
+}
+
+.frame[data-frame="cornice_incantata"]::before {
+  content: "";
+  background: conic-gradient(#1b2a6b, #d9a520, #3a1f6b, #d9a520, #1b2a6b);
+  animation: spin 7s linear infinite;
+}
+
+.frame[data-frame="cornice_incantata"]::after {
+  content: "🪄";
+}
+
 .frame[data-frame="cornice_pietra"] {
   background: linear-gradient(135deg, #b8b2a6, #7d7668 50%, #a59f92);
 }

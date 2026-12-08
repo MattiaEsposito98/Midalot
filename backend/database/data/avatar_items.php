@@ -290,4 +290,20 @@ return [
     ['sfondo_carnevale', 'Festa di Carnevale', 'background', 'raro', null, 250, 1, 'carnevale', true],
     ['cornice_coriandoli', 'Cornice di coriandoli', 'frame', 'raro', null, 200, 1, 'carnevale', true],
     ['titolo_set_carnevale', 'Re del Carnevale', 'title', 'leggendario', null, null, 1],
+
+    // Esclusivi degli eventi del negozio (pannello admin -> Eventi del negozio).
+    // Senza tema di proposito: dentro un tema renderebbero impossibile completarlo
+    // dopo la fine dell'evento. In vendita solo nel periodo dell'evento.
+    // Settimana dei supereroi
+    ['eroe_tuta_cosmica', 'Tuta del guardiano cosmico', 'torso', 'epico', null, 500, 1, null, true],
+    ['eroe_visore', 'Visore tattico', 'face', 'raro', null, 300, 1, null, true],
+    ['eroe_mantello_stellare', 'Mantello stellare', 'back', 'raro', null, 350, 1, null, true],
+    ['cornice_multiverso', 'Cornice multiverso', 'frame', 'raro', null, 250, 1, null, true],
+    ['titolo_difensore_terra', 'Difensore della Terra', 'title', 'epico', null, 400, 1, null, true],
+    // Settimana dei maghi
+    ['magia_mantello_stelle', 'Mantello delle stelle cadenti', 'back', 'raro', null, 350, 1, null, true],
+    ['magia_calderone', 'Calderone fumante', 'handL', 'epico', null, 500, 1, null, true],
+    ['magia_gufo_postino', 'Gufo postino', 'pet', 'epico', null, 600, 1, null, true],
+    ['cornice_incantata', 'Cornice incantata', 'frame', 'raro', null, 250, 1, null, true],
+    ['titolo_custode_incantesimi', 'Custode degli incantesimi', 'title', 'epico', null, 400, 1, null, true],
 ];

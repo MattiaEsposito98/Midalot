@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\AvatarItem;
 use App\Models\CoinEvent;
+use App\Models\ShopEvent;
 use App\Models\User;
 use App\Models\UserAvatar;
 use App\Models\UserAvatarItem;
@@ -523,6 +524,76 @@ class AvatarService
         return isset($this->promoCache['none']) ? null : $this->promoCache;
     }
 
+    private ?array $eventsCache = null;
+
+    /**
+     * Eventi del negozio in corso adesso, con gli oggetti in sconto e gli esclusivi.
+     * Restano visibili anche dopo la fine dello sconto finche' i loro esclusivi
+     * sono in vendita (es. maghi: sconto 1 settimana, esclusivi 3 settimane).
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function activeEvents(): array
+    {
+        if ($this->eventsCache !== null) {
+            return $this->eventsCache;
+        }
+
+        $now = now();
+        $events = ShopEvent::with('items')
+            ->where('is_active', true)
+            ->where('starts_at', '<=', $now)
+            ->where(fn ($q) => $q->where('ends_at', '>', $now)->orWhere('exclusives_until', '>', $now))
+            ->orderBy('starts_at')
+            ->get();
+
+        return $this->eventsCache = $events->map(function (ShopEvent $e) use ($now) {
+            $saleLive = $e->ends_at > $now;
+            $exclusives = $e->items->filter(fn ($i) => $i->pivot->role === 'exclusive' && $i->is_active && $i->exclusiveOnSale());
+
+            return [
+                'id' => $e->id,
+                'name' => $e->name,
+                'description' => $e->description,
+                'icon' => $e->icon,
+                'starts_at' => $e->starts_at->toIso8601String(),
+                'ends_at' => $e->ends_at->toIso8601String(),
+                'discount' => $saleLive ? (int) $e->discount : 0,
+                'sale_live' => $saleLive,
+                'sale_keys' => $saleLive && $e->discount > 0
+                    ? $e->items->filter(fn ($i) => $i->pivot->role === 'sale' && $i->is_active)->pluck('key')->values()->all()
+                    : [],
+                'exclusive_keys' => $exclusives->pluck('key')->values()->all(),
+                'exclusives_until' => $e->exclusivesEnd()?->toIso8601String(),
+            ];
+        })->filter(fn ($e) => $e['sale_keys'] || $e['exclusive_keys'] || $e['sale_live'])->values()->all();
+    }
+
+    /** Sconto piu' alto degli eventi in corso per questo oggetto (0 se nessuno). */
+    public function eventDiscount(string $key): int
+    {
+        $best = 0;
+        foreach ($this->activeEvents() as $event) {
+            if ($event['discount'] > $best && in_array($key, $event['sale_keys'], true)) {
+                $best = $event['discount'];
+            }
+        }
+
+        return $best;
+    }
+
+    /** Nome dell'evento in corso che riguarda l'oggetto (sconto o esclusivo), se c'e'. */
+    public function eventNameFor(string $key): ?string
+    {
+        foreach ($this->activeEvents() as $event) {
+            if (in_array($key, $event['sale_keys'], true) || in_array($key, $event['exclusive_keys'], true)) {
+                return $event['name'];
+            }
+        }
+
+        return null;
+    }
+
     /**
      * Sconto della vetrina: quello di base, o quello della promozione se maggiore.
      */
@@ -645,13 +716,15 @@ class AvatarService
 
         $promo = $this->promotion();
 
-        // In vetrina: sconto di base o della promozione (il maggiore).
-        // Fuori vetrina: sconto solo se la promozione vale per tutto il negozio.
-        if (in_array($item->key, $this->showcase()['keys'], true)) {
-            $discount = $this->showcaseDiscount();
-        } elseif ($promo && $promo['scope'] === 'all') {
-            $discount = $promo['discount'];
-        } else {
+        // Vale lo sconto piu' alto tra: vetrina (se e' in vetrina), promozione
+        // su tutto il negozio, evento in corso che mette in sconto l'oggetto.
+        $discount = max(
+            in_array($item->key, $this->showcase()['keys'], true) ? $this->showcaseDiscount() : 0,
+            $promo && $promo['scope'] === 'all' ? $promo['discount'] : 0,
+            $this->eventDiscount($item->key),
+        );
+
+        if ($discount <= 0) {
             return $price;
         }
 
@@ -686,6 +759,7 @@ class AvatarService
                 $row['showcase'] = in_array($item->key, $showcase, true) && ! $item->is_exclusive;
                 $row['exclusive'] = (bool) $item->is_exclusive;
                 $row['until'] = $item->is_exclusive && $item->exclusive_until ? $item->exclusive_until->toIso8601String() : null;
+                $row['event'] = $this->eventNameFor($item->key);
 
                 return $row;
             })

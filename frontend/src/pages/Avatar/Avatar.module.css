@@ -467,6 +467,16 @@
   background: #fffbe8;
 }
 
+/* Evento del negozio (es. Settimana dei supereroi): stesso riquadro, colori diversi. */
+.eventBox {
+  border-color: #6c4bd8;
+  background: linear-gradient(135deg, #f3efff, #eaf6ff);
+}
+
+.eventBox .showcaseHead strong {
+  color: #4b2fb0;
+}
+
 .showcaseHead {
   display: flex;
   flex-wrap: wrap;

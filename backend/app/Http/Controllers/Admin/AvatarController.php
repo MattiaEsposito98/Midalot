@@ -112,6 +112,7 @@ class AvatarController extends Controller
         // La scadenza vale solo per gli esclusivi aperti.
         if (! $data['exclusive_open']) {
             $data['exclusive_until'] = null;
+            $data['exclusive_from'] = null;
         }
 
         if ($data['exclusive_open'] && ! empty($data['exclusive_until']) && \Illuminate\Support\Carbon::parse($data['exclusive_until'])->isPast()) {
@@ -209,6 +210,7 @@ class AvatarController extends Controller
         $open = $data['action'] === 'open';
         AvatarItem::where('theme', $theme)->where('is_exclusive', true)->update([
             'exclusive_open' => $open,
+            'exclusive_from' => null,
             'exclusive_until' => $open ? ($data['until'] ?? null) : null,
         ]);
 

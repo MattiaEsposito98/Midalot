@@ -25,6 +25,7 @@ class AvatarItem extends Model
         'shop_min_level',
         'is_exclusive',
         'exclusive_open',
+        'exclusive_from',
         'exclusive_until',
         'is_active',
         'sort_order',
@@ -36,17 +37,20 @@ class AvatarItem extends Model
         'shop_min_level' => 'integer',
         'is_exclusive' => 'boolean',
         'exclusive_open' => 'boolean',
+        'exclusive_from' => 'datetime',
         'exclusive_until' => 'datetime',
         'is_active' => 'boolean',
     ];
 
     /**
-     * Esclusivo in vendita adesso: aperto dall'admin e non scaduto.
+     * Esclusivo in vendita adesso: aperto dall'admin, gia' iniziato (se ha una
+     * data di apertura, es. un evento programmato) e non scaduto.
      */
     public function exclusiveOnSale(): bool
     {
         return $this->is_exclusive
             && $this->exclusive_open
+            && ($this->exclusive_from === null || ! $this->exclusive_from->isFuture())
             && ($this->exclusive_until === null || $this->exclusive_until->isFuture());
     }
 

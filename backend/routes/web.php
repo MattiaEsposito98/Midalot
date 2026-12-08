@@ -158,6 +158,21 @@ Route::middleware(['auth', 'admin'])
             ->name('avatar.update');
         Route::get('avatar/vetrina', [AdminAvatarController::class, 'showcase'])
             ->name('avatar.showcase');
+        // Eventi del negozio (sconti a tema, esclusivi a tempo, monete regalo)
+        Route::get('negozio/eventi', [\App\Http\Controllers\Admin\ShopEventController::class, 'index'])
+            ->name('shop-events.index');
+        Route::get('negozio/eventi/nuovo', [\App\Http\Controllers\Admin\ShopEventController::class, 'create'])
+            ->name('shop-events.create');
+        Route::post('negozio/eventi', [\App\Http\Controllers\Admin\ShopEventController::class, 'store'])
+            ->name('shop-events.store');
+        Route::get('negozio/eventi/{event}/modifica', [\App\Http\Controllers\Admin\ShopEventController::class, 'edit'])
+            ->name('shop-events.edit');
+        Route::put('negozio/eventi/{event}', [\App\Http\Controllers\Admin\ShopEventController::class, 'update'])
+            ->name('shop-events.update');
+        Route::post('negozio/eventi/{event}/toggle', [\App\Http\Controllers\Admin\ShopEventController::class, 'toggle'])
+            ->name('shop-events.toggle');
+        Route::delete('negozio/eventi/{event}', [\App\Http\Controllers\Admin\ShopEventController::class, 'destroy'])
+            ->name('shop-events.destroy');
         Route::post('avatar/vetrina', [AdminAvatarController::class, 'saveShowcase'])
             ->name('avatar.showcase.save');
         Route::put('avatar/vetrina/impostazioni', [AdminAvatarController::class, 'saveSettings'])

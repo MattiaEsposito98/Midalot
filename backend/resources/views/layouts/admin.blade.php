@@ -47,6 +47,7 @@
                             ['admin.period-leaderboard.index', Route::is('admin.period-leaderboard.*'), 'bi-trophy', 'Classifica premi', 0],
                             ['admin.prize-awards.index', Route::is('admin.prize-awards.*'), 'bi-coin', 'Premi in monete', 0],
                             ['admin.avatar.index', Route::is('admin.avatar.*'), 'bi-person-badge', 'Avatar e negozio', 0],
+                            ['admin.shop-events.index', Route::is('admin.shop-events.*'), 'bi-calendar-event', 'Eventi del negozio', 0],
                         ],
                     ],
                     'statistiche' => [

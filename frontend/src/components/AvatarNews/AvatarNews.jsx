@@ -58,7 +58,9 @@ export default function AvatarNews() {
 
   const shownItems = items.slice(0, 5)
   const title = prizes.length
-    ? "Hai vinto un premio!"
+    ? prizes.every((p) => p.kind === "event")
+      ? "Hai ricevuto un regalo!"
+      : "Hai vinto un premio!"
     : achievements.length
     ? achievements.length === 1
       ? "Obiettivo raggiunto!"
@@ -84,7 +86,7 @@ export default function AvatarNews() {
                 <i className={`bi bi-trophy-fill ${css.goalIcon}`} style={{ color: "#e0a800" }}></i>
                 <span>
                   <strong>{p.label}</strong>
-                  <span className={css.goalDesc}>{p.position}° posto</span>
+                  <span className={css.goalDesc}>{p.kind === "event" ? "Regalo per l'evento del negozio" : `${p.position}° posto`}</span>
                   <span className={css.goalReward}>
                     <i className="bi bi-coin"></i> +{p.coins} monete
                   </span>

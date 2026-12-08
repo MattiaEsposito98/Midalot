@@ -115,6 +115,7 @@ import {
   Cagnolino,
   AuraCoriandoli,
 } from "./themeModels3"
+import { EmblemaCosmico, VisoreTattico, MantelloStellare, MantelloStelleCadenti, Calderone, GufoPostino } from "./eventModels"
 
 // ---------------------------------------------------------------- catalogo (grafica)
 /*
@@ -403,4 +404,16 @@ export const ITEM_MODELS = {
   sfondo_carnevale: { slot: "background" },
   cornice_coriandoli: { slot: "frame" },
   titolo_set_carnevale: { slot: "title" },
+
+  // Esclusivi degli eventi del negozio (Settimana dei supereroi, Settimana dei maghi)
+  eroe_tuta_cosmica: { ...shirt("#1b2a6b"), Model: EmblemaCosmico },
+  eroe_visore: { slot: "face", Model: VisoreTattico },
+  eroe_mantello_stellare: { slot: "back", Model: MantelloStellare },
+  cornice_multiverso: { slot: "frame" },
+  titolo_difensore_terra: { slot: "title" },
+  magia_mantello_stelle: { slot: "back", Model: MantelloStelleCadenti },
+  magia_calderone: { slot: "handL", Model: Calderone },
+  magia_gufo_postino: { slot: "pet", Model: GufoPostino },
+  cornice_incantata: { slot: "frame" },
+  titolo_custode_incantesimi: { slot: "title" },
 }

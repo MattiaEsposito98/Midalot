@@ -6,6 +6,7 @@
 
 @section('content')
     <a href="{{ route('admin.avatar.index') }}" class="btn btn-sm btn-outline-secondary mb-3"><i class="bi bi-arrow-left"></i> Tutti gli oggetti</a>
+    <a href="{{ route('admin.shop-events.index') }}" class="btn btn-sm btn-outline-primary mb-3"><i class="bi bi-calendar-event"></i> Eventi del negozio (sconti a tema, esclusivi a tempo, monete regalo)</a>
 
     <div class="alert alert-info">
         <strong><i class="bi bi-info-circle"></i> Come funziona la rotazione</strong>
