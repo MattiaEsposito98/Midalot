@@ -30,6 +30,7 @@ class CreateOrganizedChallenges extends Command
         {--only-users= : ID utenti ammessi (se vuoto: tutti gli idonei)}
         {--seed=1 : seme per rendere ripetibile la composizione delle stanze}
         {--no-mail : non inviare le email di invito}
+        {--with-bots : aggiunge i profili gestiti da Midalot, uno per stanza, mai in stanze di soli bot}
         {--dry-run : mostra le stanze senza scrivere nulla}';
 
     protected $description = 'Crea stanze di sfida organizzate (sfidante che non gioca) e invia gli inviti';
@@ -94,6 +95,10 @@ class CreateOrganizedChallenges extends Command
 
         mt_srand((int) $this->option('seed'));
         $rooms = $this->makeRooms($users, $grouping);
+
+        if ($this->option('with-bots')) {
+            $rooms = $this->addBots($rooms, array_merge($alreadyIn, $this->ids($this->option('exclude-users'))));
+        }
         $themes = $this->assignThemes($rooms->count(), $categories);
 
         $this->info(($dry ? 'DRY-RUN: nessuna scrittura. ' : '')."Organizzatore: {$organizer->nickname} | utenti: {$users->count()} | stanze: {$rooms->count()}");
@@ -215,5 +220,33 @@ class CreateOrganizedChallenges extends Command
     private function ids(?string $value): array
     {
         return array_values(array_filter(array_map('intval', explode(',', (string) $value))));
+    }
+
+    /**
+     * Ogni bot in una stanza diversa con posto libero (max 5): le stanze
+     * restano fatte di utenti veri, con al piu' un bot ciascuna.
+     */
+    private function addBots(Collection $rooms, array $exclude): Collection
+    {
+        $bots = User::where('is_bot', true)
+            ->whereNotNull('email_verified_at')
+            ->where('accepts_challenges', true)
+            ->whereNotIn('id', $exclude)
+            ->get();
+
+        $free = $rooms->keys()->filter(fn ($i) => $rooms[$i]->count() < 5)->values()->all();
+        shuffle($free);
+
+        foreach ($bots as $bot) {
+            $i = array_shift($free);
+            if ($i === null) {
+                $this->warn("Nessuna stanza libera per {$bot->nickname}: resta fuori (massimo un bot per stanza).");
+
+                continue;
+            }
+            $rooms[$i] = $rooms[$i]->push($bot);
+        }
+
+        return $rooms;
     }
 }

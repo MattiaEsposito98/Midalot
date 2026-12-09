@@ -3,6 +3,7 @@
 namespace App\Services\Bots;
 
 use App\Models\BotAction;
+use App\Models\Challenge;
 use App\Models\Minigioco;
 use App\Models\Quiz;
 use App\Models\User;
@@ -47,6 +48,7 @@ class BotEngine
             $this->planDay($bot, $now);
             $this->discoverOneShots($bot, $now);
             $this->discoverMinigiochi($bot, $now);
+            $this->discoverChallenges($bot, $now);
             $log = array_merge($log, $this->runDue($bot, $now));
         }
 
@@ -114,6 +116,47 @@ class BotEngine
             ->get();
 
         $this->planGames($bot, BotAction::KIND_MINIGIOCO, $giochi, $now);
+    }
+
+    /**
+     * Sfide ricevute non ancora in agenda: a volte il bot rifiuta, altrimenti
+     * gioca tra 2 e 30 ore dopo. Le live non le accetta: dopo 10 minuti
+     * diventano differite da sole e il bot le gioca come le altre.
+     */
+    private function discoverChallenges(User $bot, Carbon $now): void
+    {
+        $known = BotAction::where('user_id', $bot->id)->where('kind', BotAction::KIND_CHALLENGE)->pluck('target_id')->all();
+
+        $challenges = Challenge::where('status', 'open')
+            ->whereNull('live_started_at')
+            ->whereHas('participants', fn ($q) => $q->where('user_id', $bot->id)->whereIn('status', ['invited', 'accepted']))
+            ->whereDoesntHave('attempts', fn ($q) => $q->where('user_id', $bot->id))
+            ->whereNotIn('id', $known)
+            ->get();
+
+        [$min, $max] = config('bots.challenge_delay_hours');
+
+        foreach ($challenges as $challenge) {
+            // Una live non avviata scade fra 10 minuti ma poi diventa differita da 72 ore.
+            $expires = $challenge->mode === 'live'
+                ? $challenge->created_at->copy()->addMinutes(10)->addHours(72)
+                : $challenge->expires_at;
+            $latest = $expires->copy()->subHour();
+
+            $when = $this->activeHourAfter($now->copy()->addMinutes($this->dice->int($min * 60, $max * 60)), $now->copy()->addHours($min));
+            if ($when->gte($latest)) {
+                $when = $latest->lte($now) ? null : $now->copy()->addSeconds($this->dice->int(60, max(60, (int) $now->diffInSeconds($latest))));
+            }
+
+            if (! $when) {
+                $this->record($bot, BotAction::KIND_CHALLENGE, $challenge->id, $now, 'skipped', 'scade troppo presto');
+
+                continue;
+            }
+
+            $decline = ! $challenge->isChallenger($bot->id) && $this->dice->chance((float) config('bots.challenge_decline_prob'));
+            $this->record($bot, BotAction::KIND_CHALLENGE, $challenge->id, $when, 'pending', $decline ? 'rifiuta' : null);
+        }
     }
 
     /** Decide se e quando giocare ogni gioco appena scoperto (One Shot o minigioco). */
@@ -184,11 +227,45 @@ class BotEngine
             case BotAction::KIND_ONESHOT:
             case BotAction::KIND_MINIGIOCO:
                 return $this->runGame($bot, $action, $at);
+
+            case BotAction::KIND_CHALLENGE:
+                return $this->runChallenge($bot, $action, $at);
         }
 
         $action->update(['status' => 'skipped', 'done_at' => $at, 'note' => 'tipo sconosciuto']);
 
         return "azione {$action->kind} ignorata";
+    }
+
+    /** Sfida ricevuta: gioca o rifiuta (le sfide non contano nella classifica premi). */
+    private function runChallenge(User $bot, BotAction $action, Carbon $at): string
+    {
+        $challenge = Challenge::find($action->target_id);
+
+        if (! $challenge || $challenge->status !== 'open') {
+            $action->update(['status' => 'skipped', 'done_at' => $at, 'note' => 'sfida chiusa']);
+
+            return "sfida {$action->target_id} gia' chiusa";
+        }
+
+        if ($action->note === 'rifiuta') {
+            $this->player->declineChallenge($bot, $challenge, $at);
+            $action->update(['status' => 'done', 'done_at' => $at, 'note' => 'rifiutata']);
+
+            return "sfida {$challenge->id} rifiutata";
+        }
+
+        if ($this->isOffDay($bot, $at) && $challenge->expires_at && $at->copy()->addDay()->lt($challenge->expires_at->copy()->subHour())) {
+            $action->update(['scheduled_at' => $at->copy()->addDay(), 'note' => 'rimandato: giorno di pausa']);
+
+            return "sfida {$challenge->id} rimandata (giorno di pausa)";
+        }
+
+        $res = $this->player->playChallenge($bot, $challenge, $at);
+        $score = (int) $challenge->attempts()->where('user_id', $bot->id)->value('score');
+        $action->update(['status' => 'done', 'done_at' => $at, 'score' => $score, 'note' => "{$res['correct']}/{$res['total']}, sfida {$res['status']}"]);
+
+        return "sfida {$challenge->id}: {$res['correct']}/{$res['total']}";
     }
 
     /** Una partita che conta in classifica: One Shot o minigioco. */

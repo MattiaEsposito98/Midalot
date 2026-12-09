@@ -21,6 +21,10 @@ return [
     // Un gioco nuovo (One Shot o minigioco) si gioca tra 2 e 48 ore dopo che compare (mai subito).
     'game_delay_hours' => [2, 48],
 
+    // Sfide ricevute: si giocano tra 2 e 30 ore dopo; ogni tanto il bot rifiuta.
+    'challenge_delay_hours' => [2, 30],
+    'challenge_decline_prob' => 0.10,
+
     // Se il bot e' gia' sopra la sua fascia, riprova piu' tardi (ore).
     'postpone_hours' => [12, 24],
 
