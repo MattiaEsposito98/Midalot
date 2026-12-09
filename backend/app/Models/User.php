@@ -33,6 +33,7 @@ class User extends Authenticatable implements MustVerifyEmail
         'remember_token',
         // Mai esposto: i profili gestiti da Midalot non si distinguono dagli altri.
         'is_bot',
+        'bot_profile',
     ];
 
     protected $appends = [

@@ -29,6 +29,9 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // Backup dei file caricati (public/storage) ogni domenica notte: tiene gli ultimi 4.
         $schedule->command('app:backup-uploads --keep=4')->weeklyOn(0, '03:30')->withoutOverlapping();
+
+        // Profili gestiti da Midalot: agenda e partite (fermo finche' BOTS_ENABLED=false).
+        $schedule->command('app:bots-tick')->everyTenMinutes()->withoutOverlapping();
     })
 
     ->withMiddleware(function (Middleware $middleware) {
