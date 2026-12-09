@@ -133,6 +133,7 @@ const articles = [
         ],
       },
       { type: "p", text: "5. Divulgazione sui Canali Social: I risultati, i punteggi, le classifiche parziali/finali ed i nickname dei vincitori potranno essere pubblicati, diffusi ed evidenziati sulle pagine ed i canali social ufficiali della piattaforma, inclusi Instagram (@mida.lot) e YouTube." },
+      { type: "p", text: "6. Profili di Gioco della Piattaforma: Nelle classifiche possono comparire profili di gioco gestiti da Midalot, che partecipano alle modalità di gioco con le stesse regole di punteggio degli utenti. Tali profili non concorrono all'assegnazione di premi, badge o riconoscimenti, che spettano esclusivamente agli utenti nelle posizioni utili, calcolate escludendo i profili gestiti da Midalot." },
     ],
   },
   {
@@ -140,7 +141,7 @@ const articles = [
     title: "ART. 5 – Fair play, correttezza e divieto di frode",
     blocks: [
       { type: "p", text: "1. Account Multipli: È severamente vietata la creazione di account multipli (account fake o secondari) da parte dello stesso utente. Qualora venissero rilevati account riconducibili alla stessa persona fisica, gli Amministratori si riservano il diritto di sospendere o cancellare tutti i profili coinvolti e annullare i relativi punteggi." },
-      { type: "p", text: "2. Utilizzo di Bot e Strumenti Automatici: È vietato qualsiasi tentativo di manomissione del codice di gioco, l'utilizzo di script, bot, estensioni del browser o strumenti di intelligenza artificiale/automazione volti a simulare o accelerare la risposta dell'utente." },
+      { type: "p", text: "2. Utilizzo di Bot e Strumenti Automatici: È vietato qualsiasi tentativo di manomissione del codice di gioco, l'utilizzo di script, bot, estensioni del browser o strumenti di intelligenza artificiale/automazione volti a simulare o accelerare la risposta dell'utente. Il divieto riguarda gli utenti e non i profili gestiti dalla piattaforma di cui all'Art. 4.6." },
       { type: "p", text: "3. Sanzioni: La violazione delle norme di correttezza comporta l'immediata squalifica dalle classifiche, l'eventuale ban permanente dell'account e la revoca di qualsiasi premio non ancora erogato." },
     ],
   },
@@ -303,7 +304,7 @@ function buildRegolamentoPdf() {
   doc.setFont("helvetica", "italic")
   doc.setFontSize(8.5)
   doc.setTextColor("#647084")
-  doc.text("Ultimo aggiornamento: 8 dicembre 2026 — midalot.live", pageWidth / 2, y, { align: "center" })
+  doc.text("Ultimo aggiornamento: 9 dicembre 2026 — midalot.live", pageWidth / 2, y, { align: "center" })
 
   const pageCount = doc.internal.getNumberOfPages()
   for (let i = 1; i <= pageCount; i++) {

@@ -46,7 +46,8 @@ class MonthlyBadgeAssigner
         $start = $month->copy()->startOfMonth()->startOfDay();
         $end = $month->copy()->endOfMonth()->endOfDay();
 
-        $results = $this->leaderboard->aggregate($start, $end);
+        // Solo utenti veri: i profili gestiti da Midalot non vincono badge.
+        $results = $this->leaderboard->aggregate($start, $end, humansOnly: true);
 
         if ($results->isEmpty()) {
             return ['topScore' => 0, 'winners' => []];
@@ -145,7 +146,9 @@ class MonthlyBadgeAssigner
     private function rankedMonth(Carbon $month): array
     {
         $rows = $this->leaderboard
-            ->aggregate($month->copy()->startOfMonth()->startOfDay(), $month->copy()->endOfMonth()->endOfDay())
+            // Posizioni calcolate tra soli utenti veri: se un profilo gestito da
+            // Midalot e' davanti, il premio va comunque all'utente dopo di lui.
+            ->aggregate($month->copy()->startOfMonth()->startOfDay(), $month->copy()->endOfMonth()->endOfDay(), humansOnly: true)
             ->filter(fn ($row) => $row['total_score'] > 0)
             ->values();
 

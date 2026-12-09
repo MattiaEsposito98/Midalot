@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use App\Services\MonthlyBadgeAssigner;
 use App\Services\PeriodLeaderboardService;
 use Carbon\Carbon;
@@ -52,6 +53,7 @@ class PeriodLeaderboardController extends Controller
         }
 
         $results = $this->leaderboard->aggregate($start, $end);
+        $botIds = User::botIds();
 
         $badgeTargetMonth = $this->badgeAssigner->targetMonth();
         $badgeRun = $this->badgeAssigner->alreadyRun($badgeTargetMonth);
@@ -68,7 +70,8 @@ class PeriodLeaderboardController extends Controller
             'end',
             'badgeTargetMonth',
             'badgeRun',
-            'badgePreview'
+            'badgePreview',
+            'botIds'
         ));
     }
 }

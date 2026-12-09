@@ -21,7 +21,7 @@ class DashboardController extends Controller
     public function index()
     {
         $stats = [
-            'users' => User::where('is_admin', false)->count(),
+            'users' => User::humans()->count(),
             'quizzes' => Quiz::where('type', 'assigned')->count(),
             'active_quizzes' => Quiz::where('type', 'assigned')->where('is_active', true)->count(),
             'trainings' => Quiz::where('type', 'training')->count(),
@@ -37,17 +37,17 @@ class DashboardController extends Controller
             'active_minigiochi' => Minigioco::where('is_active', true)->count(),
             'minigioco_attempts' => MinigiocoAttempt::count(),
             'minigioco_completed_attempts' => MinigiocoAttempt::where('completed', true)->count(),
-            'minigioco_players' => MinigiocoAttempt::distinct('user_id')->count('user_id'),
+            'minigioco_players' => MinigiocoAttempt::whereHas('user', fn ($q) => $q->humans())->distinct('user_id')->count('user_id'),
             'questions' => Question::count(),
-            'logins_today' => UserLogin::whereHas('user', fn ($q) => $q->where('is_admin', false))
+            'logins_today' => UserLogin::whereHas('user', fn ($q) => $q->humans())
                 ->whereDate('logged_in_at', today())
                 ->count(),
-            'logins_week' => UserLogin::whereHas('user', fn ($q) => $q->where('is_admin', false))
+            'logins_week' => UserLogin::whereHas('user', fn ($q) => $q->humans())
                 ->where('logged_in_at', '>=', now()->subDays(7))
                 ->count(),
             'attempts' => QuizAttempt::count(),
             'completed_attempts' => QuizAttempt::where('completed', true)->count(),
-            'cities' => User::where('is_admin', false)
+            'cities' => User::humans()
                 ->whereNotNull('city_id')
                 ->distinct('city_id')
                 ->count('city_id'),
@@ -68,14 +68,14 @@ class DashboardController extends Controller
             : null;
 
         $latestLogins = UserLogin::with('user.latestMonthlyBadge')
-            ->whereHas('user', fn ($q) => $q->where('is_admin', false))
+            ->whereHas('user', fn ($q) => $q->humans())
             ->latest('logged_in_at')
             ->limit(6)
             ->get();
 
         $topCities = DB::table('users')
             ->join('cities', 'users.city_id', '=', 'cities.id')
-            ->where('users.is_admin', false)
+            ->where('users.is_admin', false)->where('users.is_bot', false)
             ->select('cities.name', DB::raw('COUNT(users.id) as users_count'))
             ->groupBy('cities.id', 'cities.name')
             ->orderByDesc('users_count')
@@ -86,6 +86,7 @@ class DashboardController extends Controller
         // prima del tracciamento, o senza origine nota, finisce in "Diretto / non tracciato".
         $signupSources = DB::table('users')
             ->where('is_admin', false)
+            ->where('is_bot', false)
             ->selectRaw('signup_source, signup_medium, signup_campaign, COUNT(*) as total, SUM(created_at >= ?) as recent', [now()->subDays(30)])
             ->groupBy('signup_source', 'signup_medium', 'signup_campaign')
             ->orderByDesc('total')

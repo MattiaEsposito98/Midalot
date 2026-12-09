@@ -66,12 +66,18 @@ class PeriodLeaderboardService
             ->pluck('finished_at');
     }
 
-    public function aggregate(Carbon $start, Carbon $end): Collection
+    /**
+     * Classifica del periodo. Con $humansOnly i profili gestiti da Midalot
+     * (users.is_bot) vengono tolti: serve per premi e badge, che spettano solo
+     * agli utenti veri. La classifica mostrata li include.
+     */
+    public function aggregate(Carbon $start, Carbon $end, bool $humansOnly = false): Collection
     {
         $rows = DB::query()
             ->fromSub($this->completedAttemptsUnion(), 'attempts')
             ->join('users', 'users.id', '=', 'attempts.user_id')
             ->whereBetween('attempts.finished_at', [$start, $end])
+            ->when($humansOnly, fn ($q) => $q->where('users.is_bot', false))
             ->groupBy('attempts.user_id', 'users.nickname', 'users.avatar_url', 'users.avatar_frame', 'users.avatar_title')
             ->selectRaw("attempts.user_id as user_id, users.nickname as nickname, users.avatar_url as avatar_url, users.avatar_frame as avatar_frame, users.avatar_title as avatar_title, SUM(attempts.score) as total_score, SUM(CASE WHEN attempts.source != 'login' THEN 1 ELSE 0 END) as quizzes_completed")
             ->orderByDesc('total_score')

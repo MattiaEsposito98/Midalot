@@ -33,7 +33,7 @@ class SendShopEventGifts extends Command
         foreach ($events as $event) {
             $given = 0;
 
-            User::where('is_admin', false)
+            User::humans()
                 ->whereNotNull('email_verified_at')
                 ->select('id')
                 ->chunkById(200, function ($users) use ($event, $avatar, &$given) {

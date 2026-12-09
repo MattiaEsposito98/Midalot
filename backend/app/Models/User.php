@@ -31,6 +31,8 @@ class User extends Authenticatable implements MustVerifyEmail
     protected $hidden = [
         'password',
         'remember_token',
+        // Mai esposto: i profili gestiti da Midalot non si distinguono dagli altri.
+        'is_bot',
     ];
 
     protected $appends = [
@@ -48,7 +50,25 @@ class User extends Authenticatable implements MustVerifyEmail
             'privacy_accepted_at' => 'datetime',
             'terms_accepted_at' => 'datetime',
             'rules_accepted_at' => 'datetime',
+            'is_bot' => 'boolean',
         ];
+    }
+
+    /**
+     * Persone vere: ne' admin ne' profili gestiti da Midalot (is_bot).
+     * Da usare per premi, statistiche, conteggi e invii di massa.
+     */
+    public function scopeHumans($query)
+    {
+        $table = $query->getModel()->getTable();
+
+        return $query->where("{$table}.is_admin", false)->where("{$table}.is_bot", false);
+    }
+
+    /** Id dei profili gestiti da Midalot (pochi: si legge una volta per richiesta). */
+    public static function botIds(): array
+    {
+        return static::where('is_bot', true)->pluck('id')->map(fn ($id) => (int) $id)->all();
     }
 
     public function quizzes()

@@ -79,7 +79,7 @@ class CreateOrganizedChallenges extends Command
             ->pluck('p.user_id')
             ->all();
 
-        $users = User::where('is_admin', false)
+        $users = User::humans()
             ->whereNotNull('email_verified_at')
             ->where('accepts_challenges', true)
             ->whereNotIn('id', array_merge($alreadyIn, $this->ids($this->option('exclude-users'))))

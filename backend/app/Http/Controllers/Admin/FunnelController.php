@@ -33,6 +33,7 @@ class FunnelController extends Controller
 
         $users = fn (Carbon $a, Carbon $b, bool $verified = false) => DB::table('users')
             ->where('is_admin', false)
+            ->where('is_bot', false)
             ->whereBetween('created_at', [$a->copy()->startOfDay(), $b->copy()->endOfDay()])
             ->when($verified, fn ($q) => $q->whereNotNull('email_verified_at'))
             ->count();

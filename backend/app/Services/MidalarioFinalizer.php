@@ -6,6 +6,7 @@ use App\Models\MidalarioBadge;
 use App\Models\Quiz;
 use App\Models\QuizAnswer;
 use App\Models\QuizAttempt;
+use App\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Cache;
 
@@ -142,6 +143,7 @@ class MidalarioFinalizer
         $attempts = QuizAttempt::where('quiz_id', $quiz->id)
             ->where('completed', true)
             ->where('score', '>', 0)
+            ->whereNotIn('user_id', User::botIds())
             ->orderByDesc('score')
             ->orderBy('total_time')
             ->get()
@@ -164,8 +166,12 @@ class MidalarioFinalizer
      */
     private function assignWinnerBadges(Quiz $quiz): void
     {
+        // Profili gestiti da Midalot: mai premiati.
+        $botIds = User::botIds();
+
         $topScore = QuizAttempt::where('quiz_id', $quiz->id)
             ->where('completed', true)
+            ->whereNotIn('user_id', $botIds)
             ->max('score');
 
         if ($topScore === null || $topScore <= 0) {
@@ -175,6 +181,7 @@ class MidalarioFinalizer
         $winners = QuizAttempt::where('quiz_id', $quiz->id)
             ->where('completed', true)
             ->where('score', $topScore)
+            ->whereNotIn('user_id', $botIds)
             ->get();
 
         foreach ($winners as $winner) {

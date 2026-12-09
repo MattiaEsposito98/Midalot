@@ -86,7 +86,11 @@ export default function AvatarNews() {
                 <i className={`bi bi-trophy-fill ${css.goalIcon}`} style={{ color: "#e0a800" }}></i>
                 <span>
                   <strong>{p.label}</strong>
-                  <span className={css.goalDesc}>{p.kind === "event" ? "Regalo per l'evento del negozio" : `${p.position}° posto`}</span>
+                  <span className={css.goalDesc}>{p.kind === "event"
+                      ? "Regalo per l'evento del negozio"
+                      : p.kind === "monthly"
+                        ? "Premio della classifica mensile"
+                        : `${p.position}° posto`}</span>
                   <span className={css.goalReward}>
                     <i className="bi bi-coin"></i> +{p.coins} monete
                   </span>

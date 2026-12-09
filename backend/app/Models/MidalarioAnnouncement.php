@@ -32,11 +32,11 @@ class MidalarioAnnouncement extends Model
         return $this->belongsTo(User::class, 'sent_by');
     }
 
-    /** Chi riceve gli annunci: utenti non admin, con email verificata e avvisi attivi. */
+    /** Chi riceve gli annunci: utenti veri (no admin, no profili gestiti da Midalot), con email verificata e avvisi attivi. */
     public static function recipients(): Builder
     {
         return User::query()
-            ->where('is_admin', false)
+            ->humans()
             ->whereNotNull('email_verified_at')
             ->where('midalario_emails', true);
     }

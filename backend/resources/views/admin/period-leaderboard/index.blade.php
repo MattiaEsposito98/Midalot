@@ -142,6 +142,9 @@
                                     <td><span class="badge bg-primary">{{ $r['position'] }}</span></td>
                                     <td class="fw-bold">
                                         {{ $r['nickname'] }}
+                                        @if (in_array($r['user_id'], $botIds, true))
+                                            <span class="badge bg-secondary" title="Profilo gestito da Midalot: escluso da premi e badge"><i class="bi bi-robot"></i> bot</span>
+                                        @endif
                                         @foreach ($r['badges'] ?? [] as $badge)
                                             <span class="badge bg-warning text-dark" title="{{ $badge['label'] }}">
                                                 <i class="bi bi-{{ $badge['type'] === 'midalario' ? 'broadcast' : 'award-fill' }}"></i>
