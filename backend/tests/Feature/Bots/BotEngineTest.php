@@ -3,6 +3,9 @@
 namespace Tests\Feature\Bots;
 
 use App\Models\BotAction;
+use App\Models\Minigioco;
+use App\Models\MinigiocoAttempt;
+use App\Models\MinigiocoRound;
 use App\Models\Quiz;
 use App\Models\QuizAttempt;
 use App\Models\TrainingAttempt;
@@ -245,6 +248,14 @@ class BotEngineTest extends TestCase
                 $quiz = $this->oneShot(10);
                 $quiz->forceFill(['disponibile_fino_a' => $oggi->copy()->addDays(6)->setTime(23, 59)])->save();
             }
+            if (in_array($oggi->dayOfWeek, [1, 2, 4, 5], true)) {
+                Carbon::setTestNow($oggi->copy()->setTime(9, 30));
+                $gioco = Minigioco::create(['title' => 'VF '.$giorno, 'tipo' => 'vero_falso', 'created_by' => $umani[0]->id, 'is_active' => true, 'leaderboard_visible' => true, 'max_score' => 50]);
+                $gioco->forceFill(['disponibile_fino_a' => $oggi->copy()->addDays(6)->setTime(23, 59)])->save();
+                foreach (range(1, 10) as $r) {
+                    MinigiocoRound::create(['minigioco_id' => $gioco->id, 'affermazione' => "A{$r}", 'risposta_corretta' => (bool) ($r % 2), 'time_limit_seconds' => 15]);
+                }
+            }
             foreach ($umani as $i => $u) {
                 if ($dice->chance(0.9 - $i * 0.08)) {
                     DB::table('daily_login_bonuses')->insert(['user_id' => $u->id, 'bonus_date' => $oggi->toDateString(), 'score' => 1000 + $dice->int(0, 9000) * (8 - $i), 'created_at' => $oggi->copy()->setTime(12, 0), 'updated_at' => $oggi->copy()->setTime(12, 0)]);
@@ -258,7 +269,8 @@ class BotEngineTest extends TestCase
         }
 
         $punti = fn (User $u) => (int) DB::table('daily_login_bonuses')->where('user_id', $u->id)->sum('score')
-            + (int) QuizAttempt::where('user_id', $u->id)->where('completed', true)->sum('score');
+            + (int) QuizAttempt::where('user_id', $u->id)->where('completed', true)->sum('score')
+            + (int) MinigiocoAttempt::where('user_id', $u->id)->where('completed', true)->sum('score');
         $umaniOrdinati = $umani->map($punti)->sortDesc()->values();
 
         fwrite(STDERR, PHP_EOL.'Umani: '.$umaniOrdinati->map(fn ($p) => round($p / 100))->implode(', ').PHP_EOL);
@@ -270,5 +282,8 @@ class BotEngineTest extends TestCase
         $notturne = BotAction::where('kind', '!=', 'day')->where('status', 'done')->get()->filter(fn ($a) => $a->done_at->hour < 7);
         $this->assertCount(0, $notturne, 'Niente di notte.');
         $this->assertSame(0, QuizAttempt::where('completed', false)->count(), 'Nessuna partita lasciata a meta.');
+        $this->assertSame(0, MinigiocoAttempt::where('completed', false)->count(), 'Nessun minigioco lasciato a meta.');
+        $this->assertGreaterThan(0, MinigiocoAttempt::whereIn('user_id', collect($bots)->pluck('id'))->count(), 'I bot giocano anche i minigiochi.');
+        $this->assertSame(0, BotAction::where('status', 'failed')->count(), 'Nessuna azione fallita.');
     }
 }

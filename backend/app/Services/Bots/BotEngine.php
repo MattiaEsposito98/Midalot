@@ -3,6 +3,7 @@
 namespace App\Services\Bots;
 
 use App\Models\BotAction;
+use App\Models\Minigioco;
 use App\Models\Quiz;
 use App\Models\User;
 use App\Services\PeriodLeaderboardService;
@@ -14,7 +15,7 @@ use Throwable;
 /**
  * Cervello dei profili gestiti da Midalot. A ogni tick (ogni 10 minuti):
  * 1. agenda del giorno (giorno di pausa? bonus login a che ora? training?);
- * 2. scopre i One Shot nuovi e decide se e quando giocarli (2-48 ore dopo);
+ * 2. scopre One Shot e minigiochi nuovi e decide se e quando giocarli (2-48 ore dopo);
  * 3. esegue le azioni arrivate all'orario, con la regola di taratura: prima di
  *    una partita che conta in classifica il bot controlla di essere sotto
  *    l'utente vero nella sua posizione limite del mese (cap_rank), altrimenti
@@ -29,6 +30,7 @@ class BotEngine
         private PeriodLeaderboardService $leaderboard,
         private BotDice $dice,
         private BotPlayer $player,
+        private BotMinigiocoPlayer $minigiochi,
     ) {
     }
 
@@ -44,6 +46,7 @@ class BotEngine
         foreach ($bots as $bot) {
             $this->planDay($bot, $now);
             $this->discoverOneShots($bot, $now);
+            $this->discoverMinigiochi($bot, $now);
             $log = array_merge($log, $this->runDue($bot, $now));
         }
 
@@ -94,19 +97,41 @@ class BotEngine
             ->whereNotIn('id', $known)
             ->get();
 
+        $this->planGames($bot, BotAction::KIND_ONESHOT, $quizzes, $now);
+    }
+
+    /** Minigiochi giocabili (dei tipi che il bot sa giocare) non ancora in agenda. */
+    private function discoverMinigiochi(User $bot, Carbon $now): void
+    {
+        $known = BotAction::where('user_id', $bot->id)->where('kind', BotAction::KIND_MINIGIOCO)->pluck('target_id')->all();
+
+        $giochi = Minigioco::where('is_active', true)
+            ->whereIn('tipo', BotMinigiocoPlayer::TIPI)
+            ->where(fn ($q) => $q->whereNull('disponibile_fino_a')->orWhere('disponibile_fino_a', '>', $now))
+            ->whereHas('rounds')
+            ->whereDoesntHave('attempts', fn ($a) => $a->where('user_id', $bot->id))
+            ->whereNotIn('id', $known)
+            ->get();
+
+        $this->planGames($bot, BotAction::KIND_MINIGIOCO, $giochi, $now);
+    }
+
+    /** Decide se e quando giocare ogni gioco appena scoperto (One Shot o minigioco). */
+    private function planGames(User $bot, string $kind, iterable $games, Carbon $now): void
+    {
         $profile = BotPlayer::profile($bot);
 
-        foreach ($quizzes as $quiz) {
+        foreach ($games as $game) {
             if (! $this->dice->chance($profile['game_quota'])) {
-                $this->record($bot, BotAction::KIND_ONESHOT, $quiz->id, $now, 'skipped', 'quota');
+                $this->record($bot, $kind, $game->id, $now, 'skipped', 'quota');
 
                 continue;
             }
 
-            $when = $this->scheduleGame($now, $quiz->disponibile_fino_a);
+            $when = $this->scheduleGame($now, $game->disponibile_fino_a);
             $when
-                ? $this->record($bot, BotAction::KIND_ONESHOT, $quiz->id, $when)
-                : $this->record($bot, BotAction::KIND_ONESHOT, $quiz->id, $now, 'skipped', 'scade troppo presto');
+                ? $this->record($bot, $kind, $game->id, $when)
+                : $this->record($bot, $kind, $game->id, $now, 'skipped', 'scade troppo presto');
         }
     }
 
@@ -157,7 +182,8 @@ class BotEngine
                 return "training {$quiz->id} ({$res['correct']}/{$res['total']})";
 
             case BotAction::KIND_ONESHOT:
-                return $this->runOneShot($bot, $action, $at);
+            case BotAction::KIND_MINIGIOCO:
+                return $this->runGame($bot, $action, $at);
         }
 
         $action->update(['status' => 'skipped', 'done_at' => $at, 'note' => 'tipo sconosciuto']);
@@ -165,14 +191,17 @@ class BotEngine
         return "azione {$action->kind} ignorata";
     }
 
-    private function runOneShot(User $bot, BotAction $action, Carbon $at): string
+    /** Una partita che conta in classifica: One Shot o minigioco. */
+    private function runGame(User $bot, BotAction $action, Carbon $at): string
     {
-        $quiz = Quiz::find($action->target_id);
+        $isQuiz = $action->kind === BotAction::KIND_ONESHOT;
+        $label = $isQuiz ? 'One Shot' : 'Minigioco';
+        $quiz = $isQuiz ? Quiz::find($action->target_id) : Minigioco::find($action->target_id);
 
         if (! $quiz || ! $quiz->isPlayable()) {
             $action->update(['status' => 'skipped', 'done_at' => $at, 'note' => 'non piu\' giocabile']);
 
-            return "One Shot {$action->target_id} non piu' giocabile";
+            return "{$label} {$action->target_id} non piu' giocabile";
         }
 
         $reason = $this->isOffDay($bot, $at) ? 'giorno di pausa' : $this->blockedByLeaderboard($bot, $at);
@@ -184,18 +213,24 @@ class BotEngine
             if ($quiz->disponibile_fino_a && $later->gte($quiz->disponibile_fino_a->copy()->subMinutes(30))) {
                 $action->update(['status' => 'skipped', 'done_at' => $at, 'note' => $reason]);
 
-                return "One Shot {$quiz->id} saltato ({$reason})";
+                return "{$label} {$quiz->id} saltato ({$reason})";
             }
 
             $action->update(['scheduled_at' => $later, 'note' => "rimandato: {$reason}"]);
 
-            return "One Shot {$quiz->id} rimandato ({$reason})";
+            return "{$label} {$quiz->id} rimandato ({$reason})";
         }
 
-        $res = $this->player->playOneShot($bot, $quiz, $at);
-        $action->update(['status' => 'done', 'done_at' => $at, 'score' => $res['score'], 'note' => "{$res['correct']} giuste su {$res['answered']}"]);
+        if ($isQuiz) {
+            $res = $this->player->playOneShot($bot, $quiz, $at);
+            $note = "{$res['correct']} giuste su {$res['answered']}";
+        } else {
+            $res = $this->minigiochi->play($bot, $quiz, $at);
+            $note = "{$res['correct']} round giusti su {$res['rounds']}";
+        }
+        $action->update(['status' => 'done', 'done_at' => $at, 'score' => $res['score'], 'note' => $note]);
 
-        return "One Shot {$quiz->id}: {$res['score']} ({$res['correct']} giuste)";
+        return "{$label} {$quiz->id}: {$res['score']} ({$note})";
     }
 
     /**

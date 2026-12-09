@@ -18,7 +18,7 @@ return [
     // Azioni eseguite al massimo per bot a ogni tick (ogni 10 minuti).
     'max_actions_per_tick' => 2,
 
-    // Un gioco nuovo si gioca tra 2 e 48 ore dopo che compare (mai subito).
+    // Un gioco nuovo (One Shot o minigioco) si gioca tra 2 e 48 ore dopo che compare (mai subito).
     'game_delay_hours' => [2, 48],
 
     // Se il bot e' gia' sopra la sua fascia, riprova piu' tardi (ore).
@@ -37,7 +37,7 @@ return [
     ],
 
     /*
-    | p_correct: probabilita' di risposta giusta.
+    | p_correct: probabilita' di risposta giusta (p_minigioco per i round dei minigiochi).
     | answer_time: frazione del tempo della domanda usata per rispondere giusto.
     | timeout_share: quota degli errori che sono "tempo scaduto" invece di risposta sbagliata.
     | login_prob / off_day_prob / training_prob: probabilita' giornaliere.
@@ -47,19 +47,19 @@ return [
     */
     'profiles' => [
         'scarso' => [
-            'p_correct' => 0.55, 'answer_time' => [0.40, 0.75], 'timeout_share' => 0.20,
+            'p_correct' => 0.55, 'p_minigioco' => 0.50, 'answer_time' => [0.40, 0.75], 'timeout_share' => 0.20,
             'login_prob' => 0.50, 'off_day_prob' => 0.30, 'game_quota' => 0.50,
             'training_prob' => 0.15, 'training_sessions' => [1, 1],
             'cap_rank' => 12, 'cap_rank_quiet' => 12,
         ],
         'medio' => [
-            'p_correct' => 0.70, 'answer_time' => [0.30, 0.60], 'timeout_share' => 0.15,
+            'p_correct' => 0.70, 'p_minigioco' => 0.68, 'answer_time' => [0.30, 0.60], 'timeout_share' => 0.15,
             'login_prob' => 0.70, 'off_day_prob' => 0.20, 'game_quota' => 0.70,
             'training_prob' => 0.25, 'training_sessions' => [1, 2],
             'cap_rank' => 7, 'cap_rank_quiet' => 7,
         ],
         'forte' => [
-            'p_correct' => 0.85, 'answer_time' => [0.20, 0.50], 'timeout_share' => 0.10,
+            'p_correct' => 0.85, 'p_minigioco' => 0.85, 'answer_time' => [0.20, 0.50], 'timeout_share' => 0.10,
             'login_prob' => 0.90, 'off_day_prob' => 0.10, 'game_quota' => 0.90,
             'training_prob' => 0.35, 'training_sessions' => [1, 2],
             'cap_rank' => 5, 'cap_rank_quiet' => 3,
