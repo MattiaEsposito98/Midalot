@@ -55,6 +55,7 @@
                         'icon' => 'bi-graph-up',
                         'items' => [
                             ['admin.funnel.index', Route::is('admin.funnel.*'), 'bi-signpost-split', 'Percorso visitatori', 0],
+                            ['admin.bots.index', Route::is('admin.bots.*'), 'bi-robot', 'Profili Midalot (bot)', 0],
                         ],
                     ],
                     'richieste' => [

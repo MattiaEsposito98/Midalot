@@ -34,6 +34,7 @@ class User extends Authenticatable implements MustVerifyEmail
         // Mai esposto: i profili gestiti da Midalot non si distinguono dagli altri.
         'is_bot',
         'bot_profile',
+        'bot_paused_at',
     ];
 
     protected $appends = [
@@ -52,6 +53,7 @@ class User extends Authenticatable implements MustVerifyEmail
             'terms_accepted_at' => 'datetime',
             'rules_accepted_at' => 'datetime',
             'is_bot' => 'boolean',
+            'bot_paused_at' => 'datetime',
         ];
     }
 

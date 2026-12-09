@@ -48,6 +48,12 @@ class BotEngine
 
         foreach ($bots as $bot) {
             $this->resolvePortrait($bot, $now);
+
+            // In pausa dalla pagina admin: niente agenda e niente partite.
+            if ($bot->bot_paused_at) {
+                continue;
+            }
+
             $this->planDay($bot, $now);
             $this->discoverOneShots($bot, $now);
             $this->discoverMinigiochi($bot, $now);

@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\AvatarController as AdminAvatarController;
 use App\Http\Controllers\Admin\ChallengeController as AdminChallengeController;
+use App\Http\Controllers\Admin\BotController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\EventRequestController;
 use App\Http\Controllers\Admin\ITunesController;
@@ -300,6 +301,10 @@ Route::middleware(['auth', 'admin'])
 
         Route::get('premi-monete', [PrizeAwardController::class, 'index'])
             ->name('prize-awards.index');
+
+        // Profili gestiti da Midalot (bot): stato, agenda, pausa.
+        Route::get('bot', [BotController::class, 'index'])->name('bots.index');
+        Route::patch('bot/{user}/pausa', [BotController::class, 'togglePause'])->name('bots.toggle-pause');
     });
 
 // Link "non voglio piu' ricevere gli annunci dei Midalario" nelle email (firmato).
