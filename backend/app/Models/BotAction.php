@@ -13,6 +13,9 @@ class BotAction extends Model
     public const KIND_TRAINING = 'training';
     public const KIND_MINIGIOCO = 'minigioco';
     public const KIND_CHALLENGE = 'challenge';
+    public const KIND_AVATAR = 'avatar';
+    public const KIND_SHOP = 'shop';
+    public const KIND_PORTRAIT = 'portrait';
 
     protected $fillable = ['user_id', 'kind', 'target_id', 'scheduled_at', 'status', 'done_at', 'score', 'note'];
 

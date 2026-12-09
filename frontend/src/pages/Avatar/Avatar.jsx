@@ -128,6 +128,7 @@ export default function Avatar() {
         form.append("image", blob, "avatar.png")
         const res = await api.post("/avatar/portrait", form)
         updateUser?.({ avatar_url: res.data.avatar_url })
+        document.documentElement.dataset.portrait = "ok"
       } catch (err) {
         logError(err)
       }
@@ -144,6 +145,8 @@ export default function Avatar() {
         if (!alive) return
         setData(res.data)
         setDraft(res.data.config)
+        // /avatar?ritratto=1 rifa' la foto dell'avatar salvato (ritratto mancante o vecchio).
+        if (new URLSearchParams(window.location.search).get("ritratto") === "1") setPortraitConfig(res.data.config)
         // Gli oggetti nuovi si vedono qui con l'etichetta "Nuovo": l'avviso non serve piu'.
         if (res.data.unseen?.length) api.post("/avatar/news/seen").catch(() => {})
       })

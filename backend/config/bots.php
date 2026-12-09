@@ -45,6 +45,7 @@ return [
     | answer_time: frazione del tempo della domanda usata per rispondere giusto.
     | timeout_share: quota degli errori che sono "tempo scaduto" invece di risposta sbagliata.
     | login_prob / off_day_prob / training_prob: probabilita' giornaliere.
+    | shop_per_week: visite al negozio a settimana (compra solo se ha monete).
     | game_quota: probabilita' di giocare un gioco nuovo.
     | cap_rank: il bot gioca solo se ha meno punti dell'utente vero in quella
     |   posizione del mese (cap_rank_quiet quando gli utenti attivi sono meno di 5).
@@ -53,19 +54,19 @@ return [
         'scarso' => [
             'p_correct' => 0.55, 'p_minigioco' => 0.50, 'answer_time' => [0.40, 0.75], 'timeout_share' => 0.20,
             'login_prob' => 0.50, 'off_day_prob' => 0.30, 'game_quota' => 0.50,
-            'training_prob' => 0.15, 'training_sessions' => [1, 1],
+            'training_prob' => 0.15, 'training_sessions' => [1, 1], 'shop_per_week' => 0.25,
             'cap_rank' => 12, 'cap_rank_quiet' => 12,
         ],
         'medio' => [
             'p_correct' => 0.70, 'p_minigioco' => 0.68, 'answer_time' => [0.30, 0.60], 'timeout_share' => 0.15,
             'login_prob' => 0.70, 'off_day_prob' => 0.20, 'game_quota' => 0.70,
-            'training_prob' => 0.25, 'training_sessions' => [1, 2],
+            'training_prob' => 0.25, 'training_sessions' => [1, 2], 'shop_per_week' => 0.5,
             'cap_rank' => 7, 'cap_rank_quiet' => 7,
         ],
         'forte' => [
             'p_correct' => 0.85, 'p_minigioco' => 0.85, 'answer_time' => [0.20, 0.50], 'timeout_share' => 0.10,
             'login_prob' => 0.90, 'off_day_prob' => 0.10, 'game_quota' => 0.90,
-            'training_prob' => 0.35, 'training_sessions' => [1, 2],
+            'training_prob' => 0.35, 'training_sessions' => [1, 2], 'shop_per_week' => 0.8,
             'cap_rank' => 5, 'cap_rank_quiet' => 3,
         ],
     ],

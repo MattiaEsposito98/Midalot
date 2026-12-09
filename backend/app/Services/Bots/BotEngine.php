@@ -7,6 +7,7 @@ use App\Models\Challenge;
 use App\Models\Minigioco;
 use App\Models\Quiz;
 use App\Models\User;
+use App\Models\UserAvatar;
 use App\Services\PeriodLeaderboardService;
 use Carbon\Carbon;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -32,6 +33,7 @@ class BotEngine
         private BotDice $dice,
         private BotPlayer $player,
         private BotMinigiocoPlayer $minigiochi,
+        private BotWardrobe $wardrobe,
     ) {
     }
 
@@ -45,6 +47,7 @@ class BotEngine
         $bots = User::where('is_bot', true)->whereNotNull('bot_profile')->get();
 
         foreach ($bots as $bot) {
+            $this->resolvePortrait($bot, $now);
             $this->planDay($bot, $now);
             $this->discoverOneShots($bot, $now);
             $this->discoverMinigiochi($bot, $now);
@@ -82,6 +85,40 @@ class BotEngine
                 $this->record($bot, BotAction::KIND_TRAINING, null, $this->timeToday($now));
             }
         }
+
+        // Prima volta: si fa l'avatar (aspetto scelto a caso, o il genere dato alla creazione).
+        if (! UserAvatar::where('user_id', $bot->id)->exists()
+            && ! BotAction::where('user_id', $bot->id)->where('kind', BotAction::KIND_AVATAR)->whereIn('status', ['pending', 'done'])->exists()) {
+            $this->record($bot, BotAction::KIND_AVATAR, null, $this->timeToday($now));
+        }
+
+        // Negozio: in media shop_per_week visite a settimana.
+        if ($this->dice->chance((float) ($profile['shop_per_week'] ?? 0) / 7)) {
+            $this->record($bot, BotAction::KIND_SHOP, $day, $this->timeToday($now));
+        }
+    }
+
+    /** Il bot ha cambiato aspetto: serve un ritratto nuovo (lo fa un browser, app:bots-portrait). */
+    private function needPortrait(User $bot, Carbon $at): void
+    {
+        $note = (string) ($bot->fresh()->avatar_url ?? '');
+        $waiting = BotAction::where('user_id', $bot->id)->where('kind', BotAction::KIND_PORTRAIT)->where('status', 'waiting')->first();
+
+        $waiting
+            ? $waiting->update(['scheduled_at' => $at])
+            : BotAction::create(['user_id' => $bot->id, 'kind' => BotAction::KIND_PORTRAIT, 'scheduled_at' => $at, 'status' => 'waiting', 'note' => $note]);
+    }
+
+    /** Ritratto in attesa: fatto quando avatar_url e' cambiato rispetto a quando serviva. */
+    private function resolvePortrait(User $bot, Carbon $now): void
+    {
+        $current = (string) ($bot->avatar_url ?? '');
+
+        BotAction::where('user_id', $bot->id)
+            ->where('kind', BotAction::KIND_PORTRAIT)
+            ->where('status', 'waiting')
+            ->where('note', '!=', $current)
+            ->update(['status' => 'done', 'done_at' => $now]);
     }
 
     /** One Shot giocabili che il bot non ha ancora in agenda. */
@@ -230,6 +267,23 @@ class BotEngine
 
             case BotAction::KIND_CHALLENGE:
                 return $this->runChallenge($bot, $action, $at);
+
+            case BotAction::KIND_AVATAR:
+                $gender = in_array($action->note, ['m', 'f'], true) ? $action->note : null;
+                $this->wardrobe->saveLook($bot, $this->wardrobe->randomLook($gender), $at);
+                $action->update(['status' => 'done', 'done_at' => $at]);
+                $this->needPortrait($bot, $at);
+
+                return 'avatar creato';
+
+            case BotAction::KIND_SHOP:
+                $what = $this->wardrobe->shop($bot, $at);
+                $action->update(['status' => $what ? 'done' : 'skipped', 'done_at' => $at, 'note' => $what ?? 'niente da comprare']);
+                if ($what) {
+                    $this->needPortrait($bot, $at);
+                }
+
+                return 'negozio: '.($what ?? 'niente');
         }
 
         $action->update(['status' => 'skipped', 'done_at' => $at, 'note' => 'tipo sconosciuto']);

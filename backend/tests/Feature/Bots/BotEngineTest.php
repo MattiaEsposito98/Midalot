@@ -236,6 +236,9 @@ class BotEngineTest extends TestCase
      */
     public function test_due_settimane_simulate(): void
     {
+        foreach (['torso' => 'maglietta_bianca', 'legs' => 'jeans', 'feet' => 'sneakers'] as $slot => $key) {
+            \App\Models\AvatarItem::create(['key' => $key, 'name' => $key, 'slot' => $slot, 'rarity' => 'comune', 'unlock_level' => 1, 'price' => null, 'shop_min_level' => 1, 'is_exclusive' => false, 'exclusive_open' => false, 'is_active' => true, 'sort_order' => 1]);
+        }
         $bots = ['scarso' => $this->bot('scarso'), 'medio' => $this->bot('medio'), 'forte' => $this->bot('forte')];
         $umani = collect(range(1, 8))->map(fn () => $this->createUser());
         $dice = new BotDice(7);

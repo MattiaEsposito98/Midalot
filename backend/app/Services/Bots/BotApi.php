@@ -64,6 +64,11 @@ class BotApi
         return $this->call('POST', $uri, $data);
     }
 
+    public function put(string $uri, array $data = []): array
+    {
+        return $this->call('PUT', $uri, $data);
+    }
+
     private function call(string $method, string $uri, array $data = []): array
     {
         // Il guard sanctum ricorda l'utente della richiesta precedente.
