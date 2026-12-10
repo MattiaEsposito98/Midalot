@@ -7,10 +7,18 @@ use App\Models\Quiz;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Sleep;
 use Throwable;
 
 class SendMidalarioReminders extends Command
 {
+    /**
+     * Secondi di attesa prima del secondo tentativo. Il 10/12/2026 Brevo ha
+     * chiuso la connessione a meta' giro e un iscritto e' rimasto senza
+     * promemoria, mentre l'email successiva e' partita normalmente.
+     */
+    public const RETRY_DELAY_SECONDS = 5;
+
     protected $signature = 'app:send-midalario-reminders';
 
     protected $description = 'Invia agli iscritti il promemoria dei Midalario che iniziano entro un\'ora.';
@@ -39,15 +47,8 @@ class SendMidalarioReminders extends Command
                     continue;
                 }
 
-                try {
-                    Mail::to($participant->user->email)->send(new MidalarioReminderMail($quiz, $participant->user));
+                if ($this->sendWithRetry($quiz, $participant)) {
                     $sent++;
-                } catch (Throwable $e) {
-                    Log::error('Promemoria Midalario non inviato', [
-                        'quiz_id' => $quiz->id,
-                        'user_id' => $participant->user_id,
-                        'error' => $e->getMessage(),
-                    ]);
                 }
             }
 
@@ -55,5 +56,39 @@ class SendMidalarioReminders extends Command
         }
 
         return self::SUCCESS;
+    }
+
+    /**
+     * Invia il promemoria; se l'invio fallisce riprova una volta dopo
+     * RETRY_DELAY_SECONDS. Errore nel log solo se falliscono entrambi.
+     */
+    private function sendWithRetry(Quiz $quiz, $participant): bool
+    {
+        for ($attempt = 1; $attempt <= 2; $attempt++) {
+            try {
+                Mail::to($participant->user->email)->send(new MidalarioReminderMail($quiz, $participant->user));
+
+                return true;
+            } catch (Throwable $e) {
+                if ($attempt === 1) {
+                    Log::warning('Promemoria Midalario: primo invio fallito, riprovo', [
+                        'quiz_id' => $quiz->id,
+                        'user_id' => $participant->user_id,
+                        'error' => $e->getMessage(),
+                    ]);
+                    Sleep::for(self::RETRY_DELAY_SECONDS)->seconds();
+
+                    continue;
+                }
+
+                Log::error('Promemoria Midalario non inviato', [
+                    'quiz_id' => $quiz->id,
+                    'user_id' => $participant->user_id,
+                    'error' => $e->getMessage(),
+                ]);
+            }
+        }
+
+        return false;
     }
 }

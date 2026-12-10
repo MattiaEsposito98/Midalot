@@ -121,4 +121,53 @@ class MidalarioReminderTest extends TestCase
         $this->assertStringContainsString($user->nickname, $html);
         $this->assertStringContainsString('in diretta', $html);
     }
+
+    /** Mail finta: send() fallisce le prime $fallimenti volte, poi riesce. */
+    private function mailCheFallisce(int $fallimenti): object
+    {
+        $stato = (object) ['chiamate' => 0, 'fallimenti' => $fallimenti];
+        $pending = \Mockery::mock();
+        $pending->shouldReceive('send')->andReturnUsing(function () use ($stato) {
+            $stato->chiamate++;
+            if ($stato->chiamate <= $stato->fallimenti) {
+                throw new \RuntimeException('Connection to "smtp-relay.brevo.com:587" has been closed unexpectedly.');
+            }
+
+            return null;
+        });
+        Mail::shouldReceive('to')->andReturn($pending);
+
+        return $stato;
+    }
+
+    public function test_se_il_primo_invio_fallisce_riprova_una_volta(): void
+    {
+        \Illuminate\Support\Sleep::fake();
+        \Illuminate\Support\Facades\Log::spy();
+        $this->createMidalario('2026-10-04 21:00', 'open', 1);
+        $stato = $this->mailCheFallisce(1);
+
+        $this->artisan('app:send-midalario-reminders')
+            ->expectsOutputToContain('promemoria inviato a 1/1')
+            ->assertExitCode(0);
+
+        $this->assertSame(2, $stato->chiamate);
+        \Illuminate\Support\Sleep::assertSleptTimes(1);
+        \Illuminate\Support\Facades\Log::shouldNotHaveReceived('error');
+    }
+
+    public function test_dopo_due_fallimenti_scrive_lerrore_e_passa_al_successivo(): void
+    {
+        \Illuminate\Support\Sleep::fake();
+        \Illuminate\Support\Facades\Log::spy();
+        $this->createMidalario('2026-10-04 21:00', 'open', 2);
+        $stato = $this->mailCheFallisce(2);
+
+        $this->artisan('app:send-midalario-reminders')
+            ->expectsOutputToContain('promemoria inviato a 1/2')
+            ->assertExitCode(0);
+
+        $this->assertSame(3, $stato->chiamate);
+        \Illuminate\Support\Facades\Log::shouldHaveReceived('error')->once();
+    }
 }
