@@ -6,6 +6,7 @@ import { logError } from "../../utils/logger"
 import { formatQuizScore } from "../../utils/quizScore"
 import QuestionAudio from "../../components/QuestionAudio/QuestionAudio"
 import XpGain from "../../components/XpGain/XpGain"
+import useFocusTracking from "./useFocusTracking"
 
 const POLL_INTERVAL_MS = 2000
 const TICK_INTERVAL_MS = 250
@@ -116,6 +117,9 @@ function MidalarioRoom() {
       setLoading(false)
     }
   }
+
+  // Uscite dalla pagina solo a partita in corso e per chi sta giocando.
+  useFocusTracking(id, status?.status === "running" && status?.joined === true && !status?.completed)
 
   useEffect(() => {
     fetchStatus()

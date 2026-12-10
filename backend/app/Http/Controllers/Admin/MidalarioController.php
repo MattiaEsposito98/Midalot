@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\MidalarioFocusEvent;
 use App\Models\Quiz;
 use App\Models\QuizAnswer;
 use App\Models\QuizAttempt;
@@ -195,10 +196,14 @@ class MidalarioController extends Controller
 
         $window = $quiz->midalario_status === 'running' ? $timeline->currentWindow() : null;
 
+        // Uscite dalla pagina durante le domande (cambio app, altra scheda...).
+        $leavesByUser = MidalarioFocusEvent::where('quiz_id', $quiz->id)->get()->groupBy('user_id')
+            ->map(fn ($events) => MidalarioFocusEvent::pairLeaves($events)->whereNotNull('question_index'));
+
         $participants = $quiz->participants()
             ->with(['user:id,nickname,email', 'user.latestMonthlyBadge'])
             ->get()
-            ->map(function ($participant) use ($quiz, $window) {
+            ->map(function ($participant) use ($quiz, $window, $leavesByUser) {
                 $attempt = QuizAttempt::where('quiz_id', $quiz->id)
                     ->where('user_id', $participant->user_id)
                     ->first();
@@ -238,6 +243,9 @@ class MidalarioController extends Controller
                     'has_answered_current' => $hasAnsweredCurrent,
                     'completed' => (bool) ($attempt?->completed ?? false),
                     'score' => $attempt?->completed ? $attempt->score : null,
+                    'leaves' => $leavesByUser->get($participant->user_id, collect())->count(),
+                    'away_ms' => (int) $leavesByUser->get($participant->user_id, collect())->sum('away_ms'),
+                    'leave_questions' => $leavesByUser->get($participant->user_id, collect())->pluck('question_index')->unique()->sort()->map(fn ($i) => $i + 1)->implode(', '),
                 ];
             });
 
@@ -346,7 +354,14 @@ class MidalarioController extends Controller
                 ->values();
         }
 
-        $rows = $orderedQuestions->map(function ($question) use ($givenAnswers) {
+        // La finestra i mostra a questo giocatore la domanda in posizione i del
+        // suo ordine: le uscite si agganciano alla riga con lo stesso indice.
+        $leaves = MidalarioFocusEvent::pairLeaves(
+            MidalarioFocusEvent::where('quiz_id', $quiz->id)->where('user_id', $user->id)->get()
+        );
+        $leavesByIndex = $leaves->whereNotNull('question_index')->groupBy('question_index');
+
+        $rows = $orderedQuestions->values()->map(function ($question, $index) use ($givenAnswers, $leavesByIndex) {
             $given = $givenAnswers->get($question->id);
             $correctAnswer = $question->answers->firstWhere('is_correct', true);
             $givenAnswer = $given?->answer_id
@@ -362,6 +377,7 @@ class MidalarioController extends Controller
                 'is_timeout' => (bool) ($given?->is_timeout ?? ! $given),
                 'time_taken' => $given?->time_taken,
                 'score' => $given?->score ?? 0,
+                'leaves' => $leavesByIndex->get($index, collect())->values(),
             ];
         });
 
@@ -370,6 +386,7 @@ class MidalarioController extends Controller
             'user' => $user,
             'attempt' => $attempt,
             'rows' => $rows,
+            'leaves' => $leaves,
         ]);
     }
 

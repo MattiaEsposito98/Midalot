@@ -43,6 +43,7 @@
                             <th>Esito</th>
                             <th>Tempo</th>
                             <th>Punti</th>
+                            <th title="Uscite dalla pagina mentre la domanda era aperta: tipo e tempo fuori">Uscite</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -63,11 +64,28 @@
                                 </td>
                                 <td>{{ $row['time_taken'] !== null ? number_format($row['time_taken'] / 1000, 2, ',', '.') . 's' : '—' }}</td>
                                 <td>{{ number_format($row['score'] / 100, 2, ',', '.') }}</td>
+                                <td>
+                                    @forelse ($row['leaves'] as $leave)
+                                        <span class="badge {{ $leave['kind'] === 'hidden' ? 'bg-danger' : 'bg-warning text-dark' }}" title="{{ $leave['kind'] === 'hidden' ? 'Pagina nascosta: altra app o scheda, schermo spento' : 'Finestra senza focus: tendina, finestra sopra la pagina' }} - alle {{ $leave['at']?->format('H:i:s.v') }}">
+                                            {{ $leave['kind'] === 'hidden' ? 'altra app' : 'focus perso' }}
+                                            {{ $leave['away_ms'] !== null ? number_format($leave['away_ms'] / 1000, 1, ',', '.') . 's' : '(non tornato)' }}
+                                        </span>
+                                    @empty
+                                        <span class="text-muted">—</span>
+                                    @endforelse
+                                </td>
                             </tr>
                         @endforeach
                     </tbody>
                 </table>
             </div>
+
+            @php $fuoriDomande = $leaves->whereNull('question_index'); @endphp
+            @if ($fuoriDomande->isNotEmpty())
+                <p class="admin-muted mt-2 mb-0">
+                    Uscite fuori dalle domande (conto alla rovescia o fine partita): {{ $fuoriDomande->count() }}.
+                </p>
+            @endif
         @endif
     </section>
 @endsection

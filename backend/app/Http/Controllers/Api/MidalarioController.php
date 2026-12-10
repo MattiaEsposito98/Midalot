@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Answer;
 use App\Models\Question;
+use App\Models\MidalarioFocusEvent;
 use App\Models\Quiz;
 use App\Models\QuizAnswer;
 use App\Models\QuizAttempt;
@@ -467,6 +468,51 @@ class MidalarioController extends Controller
             ],
             'results' => $results,
         ]);
+    }
+
+    /**
+     * Uscita dalla pagina (o ritorno) durante il Midalario in corso. Serve solo
+     * a capire cosa fanno i giocatori (cambio app, altra scheda, schermo
+     * spento): non tocca tentativo, punteggio ne' classifica. Risponde sempre
+     * 204 e non segnala errori al giocatore: in nessun caso deve disturbare
+     * una partita live.
+     */
+    public function focus(Request $request, Quiz $quiz)
+    {
+        $this->ensureMidalario($quiz);
+
+        $data = $request->validate([
+            'event' => ['required', 'in:leave,return'],
+            'kind' => ['required', 'in:hidden,blur'],
+            'away_ms' => ['nullable', 'integer', 'min:0', 'max:86400000'],
+        ]);
+
+        try {
+            $userId = $request->user()->id;
+
+            if ($quiz->midalario_status !== 'running'
+                || ! $quiz->participants()->where('user_id', $userId)->exists()
+                || MidalarioFocusEvent::where('quiz_id', $quiz->id)->where('user_id', $userId)->count() >= MidalarioFocusEvent::MAX_PER_USER) {
+                return response()->noContent();
+            }
+
+            $timeline = new MidalarioTimeline($quiz);
+            $window = $timeline->currentWindow();
+
+            MidalarioFocusEvent::create([
+                'quiz_id' => $quiz->id,
+                'user_id' => $userId,
+                'event' => $data['event'],
+                'kind' => $data['kind'],
+                'question_index' => $window && now()->gte($window['starts_at']) ? $window['index'] : null,
+                'away_ms' => $data['event'] === 'return' ? ($data['away_ms'] ?? null) : null,
+                'created_at' => now(),
+            ]);
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
+        return response()->noContent();
     }
 
     /**

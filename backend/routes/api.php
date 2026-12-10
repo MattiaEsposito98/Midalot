@@ -199,6 +199,8 @@ Route::middleware(['auth:sanctum', 'verified'])->group(function () {
     Route::post('/midalario/quizzes/{quiz}/join', [MidalarioController::class, 'join']);
     Route::get('/midalario/quizzes/{quiz}/status', [MidalarioController::class, 'status']);
     Route::post('/midalario/quizzes/{quiz}/answer', [MidalarioController::class, 'answer']);
+    Route::post('/midalario/quizzes/{quiz}/focus', [MidalarioController::class, 'focus'])
+        ->middleware('throttle:60,1');
     Route::get('/midalario/quizzes/{quiz}/review', [MidalarioController::class, 'review']);
     Route::get('/midalario/quizzes/{quiz}/leaderboard', [MidalarioController::class, 'leaderboard']);
 });

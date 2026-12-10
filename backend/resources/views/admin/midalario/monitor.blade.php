@@ -109,6 +109,7 @@
                                 <th>Domanda attuale</th>
                             @endif
                             <th>Risposte date</th>
+                            <th title="Volte in cui ha lasciato la pagina durante una domanda (altra app o scheda, schermo spento, finestra senza focus) e tempo totale fuori">Uscite dalla pagina</th>
                             <th>Stato</th>
                             @if ($quiz->midalario_status === 'finished')
                                 <th>Punteggio</th>
@@ -158,6 +159,15 @@
                                     </td>
                                 @endif
                                 <td>{{ $participant['answered_count'] }} / {{ $totalQuestions }}</td>
+                                <td>
+                                    @if ($participant['leaves'] > 0)
+                                        <span class="badge bg-warning text-dark" title="Domande: {{ $participant['leave_questions'] }}">
+                                            {{ $participant['leaves'] }} &middot; {{ number_format($participant['away_ms'] / 1000, 1, ',', '.') }}s
+                                        </span>
+                                    @else
+                                        <span class="text-muted">0</span>
+                                    @endif
+                                </td>
                                 <td>
                                     <span class="badge {{ $participant['completed'] ? 'bg-success' : 'bg-secondary' }}">
                                         {{ $participant['completed'] ? 'Completato' : 'In corso' }}
