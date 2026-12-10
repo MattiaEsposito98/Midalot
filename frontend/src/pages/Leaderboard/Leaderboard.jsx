@@ -22,11 +22,20 @@ function Leaderboard({ kind = "quiz" }) {
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
+  // Midalario: a partita appena finita il server chiude i tentativi per
+  // qualche secondo; la classifica arriva vuota con calculating e si riprova.
+  const [reloadKey, setReloadKey] = useState(0)
+
+  useEffect(() => {
+    if (!data?.calculating) return undefined
+    const timer = setTimeout(() => setReloadKey((k) => k + 1), 3000)
+    return () => clearTimeout(timer)
+  }, [data])
 
   useEffect(() => {
     async function loadLeaderboard() {
       try {
-        setLoading(true)
+        if (reloadKey === 0) setLoading(true)
         setError("")
 
         const res = await fetch(`${API_BASE}/api/${apiPath}`, {
@@ -53,7 +62,7 @@ function Leaderboard({ kind = "quiz" }) {
     }
 
     loadLeaderboard()
-  }, [id, token, apiPath])
+  }, [id, token, apiPath, reloadKey])
 
   function formatTime(ms) {
     if (ms == null) return "-"
@@ -124,7 +133,7 @@ function Leaderboard({ kind = "quiz" }) {
         <div className={styles.headerRight}>
           <div className={styles.summaryBox}>
             <span className={styles.summaryLabel}>Partecipanti</span>
-            <strong className={styles.summaryValue}>{results.length}</strong>
+            <strong className={styles.summaryValue}>{data.calculating ? "-" : results.length}</strong>
           </div>
 
           {myResult?.completed && (kind === "midalario" || kind === "minigioco" || data.quiz?.review_available) && (
@@ -136,7 +145,14 @@ function Leaderboard({ kind = "quiz" }) {
         </div>
       </div>
 
-      {results.length === 0 && (
+      {data.calculating && (
+        <div className={`alert alert-info ${styles.emptyBox}`}>
+          <span className="spinner-border spinner-border-sm me-2"></span>
+          Stiamo calcolando i risultati: la classifica compare tra pochi secondi.
+        </div>
+      )}
+
+      {!data.calculating && results.length === 0 && (
         <div className={`alert alert-info ${styles.emptyBox}`}>
           Nessun partecipante in classifica.
         </div>

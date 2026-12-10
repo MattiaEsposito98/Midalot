@@ -8,6 +8,7 @@ use App\Models\QuizAnswer;
 use App\Models\QuizAttempt;
 use App\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 
 class MidalarioFinalizer
@@ -61,35 +62,7 @@ class MidalarioFinalizer
             ->get();
 
         foreach ($attempts as $attempt) {
-            foreach ($questions as $question) {
-                $exists = QuizAnswer::where('attempt_id', $attempt->id)
-                    ->where('question_id', $question->id)
-                    ->exists();
-
-                if ($exists) {
-                    continue;
-                }
-
-                $currentScore = max(0, (int) QuizAnswer::where('attempt_id', $attempt->id)->sum('score'));
-
-                // Rete di sicurezza se il lock non fosse disponibile: una riga
-                // gia' presente (risposta dell'utente arrivata un istante fa,
-                // o altra finalizzazione in corso) non deve far fallire tutto.
-                try {
-                    QuizAnswer::create([
-                        'attempt_id' => $attempt->id,
-                        'question_id' => $question->id,
-                        'answer_id' => null,
-                        'time_taken' => (int) $question->time_limit_seconds * 1000,
-                        'is_correct' => false,
-                        'is_timeout' => true,
-                        'is_wrong' => false,
-                        'score' => -min($currentScore, (int) round($currentScore * self::TIMEOUT_PENALTY_RATE)),
-                    ]);
-                } catch (UniqueConstraintViolationException) {
-                    continue;
-                }
-            }
+            self::recordTimeouts($attempt, $questions);
 
             $totalScore = QuizAnswer::where('attempt_id', $attempt->id)->sum('score');
             $totalTime = QuizAnswer::where('attempt_id', $attempt->id)->sum('time_taken');
@@ -138,6 +111,59 @@ class MidalarioFinalizer
      * totale minore; solo chi ha lo stesso punteggio E lo stesso tempo
      * condivide la posizione.
      */
+    /**
+     * Scrive le righe di timeout per le domande senza risposta, nell'ordine
+     * personale del giocatore e fino alla posizione $beforeIndex esclusa (null =
+     * tutte). La penalita' (5%) va calcolata sul punteggio di quel momento:
+     * per questo le righe si scrivono in ordine e prima della risposta
+     * successiva (MidalarioController::answer), non tutte a fine partita.
+     * Il 10/12/2026 (Midalario 140) i timeout scritti solo alla chiusura
+     * erano penalizzati sul punteggio finale: un timeout alla prima domanda
+     * costava 51 punti invece di 0 e ha scambiato il 3° e il 4° posto.
+     */
+    public static function recordTimeouts(QuizAttempt $attempt, Collection $questions, ?int $beforeIndex = null): void
+    {
+        $byId = $questions->keyBy('id');
+        $order = $attempt->question_order ?: $questions->pluck('id')->all();
+        $limit = $beforeIndex === null ? count($order) : min($beforeIndex, count($order));
+
+        for ($position = 0; $position < $limit; $position++) {
+            $question = $byId->get($order[$position] ?? null) ?? $questions->get($position);
+
+            if (! $question) {
+                continue;
+            }
+
+            $exists = QuizAnswer::where('attempt_id', $attempt->id)
+                ->where('question_id', $question->id)
+                ->exists();
+
+            if ($exists) {
+                continue;
+            }
+
+            $currentScore = max(0, (int) QuizAnswer::where('attempt_id', $attempt->id)->sum('score'));
+
+            // Rete di sicurezza se il lock non fosse disponibile: una riga
+            // gia' presente (risposta dell'utente arrivata un istante fa,
+            // o altra finalizzazione in corso) non deve far fallire tutto.
+            try {
+                QuizAnswer::create([
+                    'attempt_id' => $attempt->id,
+                    'question_id' => $question->id,
+                    'answer_id' => null,
+                    'time_taken' => (int) $question->time_limit_seconds * 1000,
+                    'is_correct' => false,
+                    'is_timeout' => true,
+                    'is_wrong' => false,
+                    'score' => -min($currentScore, (int) round($currentScore * self::TIMEOUT_PENALTY_RATE)),
+                ]);
+            } catch (UniqueConstraintViolationException) {
+                continue;
+            }
+        }
+    }
+
     public function assignCoinPrizes(Quiz $quiz): array
     {
         $attempts = QuizAttempt::where('quiz_id', $quiz->id)

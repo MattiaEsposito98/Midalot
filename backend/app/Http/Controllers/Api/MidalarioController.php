@@ -57,6 +57,7 @@ class MidalarioController extends Controller
                 $attempt = QuizAttempt::where('quiz_id', $quiz->id)
                     ->where('user_id', $user->id)
                     ->first();
+                $completed = $this->resultsReady($quiz) && (bool) $attempt?->completed;
 
                 return [
                     'id' => $quiz->id,
@@ -68,8 +69,8 @@ class MidalarioController extends Controller
                     'questions_count' => $quiz->questions_count,
                     'participants_count' => $quiz->participants_count,
                     'joined' => $quiz->participants()->where('user_id', $user->id)->exists(),
-                    'completed' => (bool) ($attempt?->completed ?? false),
-                    'score' => $attempt?->completed ? $attempt->score : null,
+                    'completed' => $completed,
+                    'score' => $completed ? $attempt->score : null,
                 ];
             });
 
@@ -143,12 +144,16 @@ class MidalarioController extends Controller
             ->where('user_id', $user->id)
             ->first();
 
+        // Durante la chiusura i tentativi vengono completati uno alla volta:
+        // punteggi ed esiti si mostrano solo quando la partita e' chiusa per tutti.
+        $completed = $this->resultsReady($quiz) && (bool) $attempt?->completed;
+
         $payload = [
             ...$base,
             'joined' => true,
-            'completed' => (bool) ($attempt?->completed ?? false),
-            'score' => $attempt?->completed ? $attempt->score : null,
-            'xp_awarded' => $attempt?->completed
+            'completed' => $completed,
+            'score' => $completed ? $attempt->score : null,
+            'xp_awarded' => $completed
                 ? (int) \App\Models\XpEvent::where('user_id', $user->id)
                     ->where('source', 'midalario')
                     ->where('source_id', $quiz->id)
@@ -252,6 +257,11 @@ class MidalarioController extends Controller
             $question = $lateQuestion;
         }
 
+        // Le domande precedenti rimaste senza risposta diventano timeout ora,
+        // prima di calcolare la penalita' di questa: cosi' ognuna pesa sul
+        // punteggio del suo momento e non su quello di fine partita.
+        MidalarioFinalizer::recordTimeouts($attempt, $timeline->questions(), $window['index']);
+
         $alreadyAnswered = QuizAnswer::where('attempt_id', $attempt->id)
             ->where('question_id', $question->id)
             ->exists();
@@ -315,7 +325,7 @@ class MidalarioController extends Controller
             ->where('completed', true)
             ->first();
 
-        if (! $attempt) {
+        if (! $attempt || ! $this->resultsReady($quiz)) {
             return response()->json([
                 'message' => 'Devi completare il quiz prima di poter vedere il riepilogo',
             ], 403);
@@ -406,6 +416,20 @@ class MidalarioController extends Controller
             return response()->json(['message' => 'Non hai partecipato a questo quiz'], 403);
         }
 
+        // A partita in corso (anche nei secondi in cui il server chiude i
+        // tentativi uno alla volta) la classifica sarebbe parziale: il
+        // 10/12/2026 e' comparso un primo posto provvisorio poi cambiato.
+        if ($quiz->midalario_status === 'running') {
+            return response()->json([
+                'quiz' => [
+                    'id' => $quiz->id,
+                    'title' => $quiz->title,
+                ],
+                'calculating' => true,
+                'results' => [],
+            ]);
+        }
+
         $totalQuestions = $quiz->questions()->count();
 
         $attempts = QuizAttempt::with(['user.latestMonthlyBadge', 'user.midalarioBadges', 'answers'])
@@ -443,6 +467,16 @@ class MidalarioController extends Controller
             ],
             'results' => $results,
         ]);
+    }
+
+    /**
+     * Gli esiti (punteggio, riepilogo) sono visibili solo a partita chiusa:
+     * MidalarioFinalizer completa i tentativi uno alla volta e solo alla fine
+     * passa il quiz a "finished".
+     */
+    private function resultsReady(Quiz $quiz): bool
+    {
+        return $quiz->midalario_status === 'finished';
     }
 
     private function calculatePenalty(int $currentScore, float $penaltyRate): int
