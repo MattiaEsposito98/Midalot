@@ -75,6 +75,7 @@ function Training() {
   const q = searchParams.get("q") || ""
   const sortKey = searchParams.get("sort") || ""
   const catFilter = searchParams.get("cat") || ""
+  const subFilter = searchParams.get("sub") || ""
   const hidePlayed = searchParams.get("nascondi") === "1"
   const showAll = searchParams.get("tutti") === "1"
   const { token } = useAuth()
@@ -211,9 +212,32 @@ function Training() {
     if (!filtersActive) return []
     const sorter = (SORTS[sortKey] || SORTS.new).compare
     return allQuizzes
-      .filter((quiz) => (!catFilter || quiz.category?.slug === catFilter) && matchesSearch(quiz, q) && !(hidePlayed && quiz.played))
+      .filter(
+        (quiz) =>
+          (!catFilter || quiz.category?.slug === catFilter) &&
+          (!subFilter || quiz.subcategory?.slug === subFilter) &&
+          matchesSearch(quiz, q) &&
+          !(hidePlayed && quiz.played)
+      )
       .sort(sorter)
-  }, [allQuizzes, filtersActive, q, catFilter, sortKey, hidePlayed])
+  }, [allQuizzes, filtersActive, q, catFilter, subFilter, sortKey, hidePlayed])
+
+  // Sottocategorie della categoria scelta nel filtro (es. Cinema e TV -> Film, Serie TV).
+  const activeCategory = categories.find((c) => c.slug === catFilter) || null
+
+  // Cambiando categoria si azzera la sottocategoria (appartiene a quella vecchia).
+  function selectCategory(slug) {
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev)
+        next.delete("sub")
+        if (slug) next.set("cat", slug)
+        else next.delete("cat")
+        return next
+      },
+      { replace: true }
+    )
+  }
 
   // --- Pagina di categoria: ricerca e ordine sui training della categoria ---
   const categoryQuizzes = useMemo(() => {
@@ -324,7 +348,7 @@ function Training() {
               <button
                 type="button"
                 className={`${styles.chip} ${!catFilter ? styles.chipActive : ""}`}
-                onClick={() => setParam("cat", "")}
+                onClick={() => selectCategory("")}
               >
                 Tutte
               </button>
@@ -333,12 +357,39 @@ function Training() {
                   type="button"
                   key={category.id}
                   className={`${styles.chip} ${catFilter === category.slug ? styles.chipActive : ""}`}
-                  onClick={() => setParam("cat", catFilter === category.slug ? "" : category.slug)}
+                  onClick={() => selectCategory(catFilter === category.slug ? "" : category.slug)}
                 >
                   {category.name} <span className={styles.chipCount}>{category.quizzes_count}</span>
                 </button>
               ))}
             </div>
+
+            {activeCategory?.subcategories?.length > 0 && (
+              <div className={`${styles.pillBar} mt-3 mb-0`} role="group" aria-label={`Sottocategorie di ${activeCategory.name}`}>
+                <button type="button" className={`${styles.pill} ${!subFilter ? styles.pillActive : ""}`} onClick={() => setParam("sub", "")}>
+                  <span className={styles.pillLabel}>Tutte</span>
+                </button>
+                {activeCategory.subcategories.map((sub) => (
+                  <button
+                    type="button"
+                    key={sub.id}
+                    className={`${styles.pill} ${subFilter === sub.slug ? styles.pillActive : ""}`}
+                    onClick={() => setParam("sub", subFilter === sub.slug ? "" : sub.slug)}
+                  >
+                    {sub.image ? (
+                      <span className={styles.pillThumb}>
+                        <img src={sub.image} alt="" />
+                      </span>
+                    ) : (
+                      <span className={styles.pillThumbEmpty}>
+                        <i className="bi bi-image"></i>
+                      </span>
+                    )}
+                    <span className={styles.pillLabel}>{sub.name}</span>
+                  </button>
+                ))}
+              </div>
+            )}
           </section>
 
           {filtersActive ? (
