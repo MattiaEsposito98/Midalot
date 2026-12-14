@@ -69,7 +69,7 @@ class Prospect extends Model
     protected $fillable = [
         'prospect_search_id', 'instagram_handle', 'name', 'followers', 'region', 'city', 'sector', 'bio',
         'website_url', 'email', 'phone', 'has_physical_store', 'orders_in_dm', 'website_status', 'activity',
-        'signals', 'proposal', 'need', 'priority', 'status', 'contacted_at', 'contacted_by', 'follow_up_at', 'notes',
+        'signals', 'proposal', 'message_variant', 'need', 'priority', 'status', 'contacted_at', 'contacted_by', 'follow_up_at', 'notes',
     ];
 
     protected $casts = [

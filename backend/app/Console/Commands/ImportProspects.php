@@ -109,8 +109,15 @@ class ImportProspects extends Command
         if (! $dry && $rows) {
             DB::transaction(function () use ($rows, $searchData) {
                 $search = $searchData ? ProspectSearch::firstOrCreate(['name' => $searchData['name']], $searchData) : null;
+                // Test A/B dei messaggi: i profili Instagram nuovi si alternano a / b (si riparte da dove era arrivato l'ultimo).
+                $next = Prospect::whereNotNull('message_variant')->orderByDesc('id')->value('message_variant') === 'a' ? 'b' : 'a';
                 foreach ($rows as $row) {
-                    Prospect::create($row + ['prospect_search_id' => $search?->id]);
+                    $variant = null;
+                    if (! empty($row['instagram_handle'])) {
+                        $variant = $next;
+                        $next = $next === 'a' ? 'b' : 'a';
+                    }
+                    Prospect::create($row + ['prospect_search_id' => $search?->id, 'message_variant' => $variant]);
                 }
             });
         } elseif (! $dry && $searchData && ! $searchExists) {

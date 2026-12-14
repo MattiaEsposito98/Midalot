@@ -134,6 +134,11 @@
                                                     <i class="bi bi-clipboard"></i>
                                                     Copia e apri chat
                                                 </button>
+                                                @if ($p->message_variant)
+                                                    <span class="badge bg-secondary" title="Versione del messaggio nel test A/B (la b usa il link con -b, contato a parte)">
+                                                        Msg {{ strtoupper($p->message_variant) }}
+                                                    </span>
+                                                @endif
                                             @elseif ($p->gmail_compose_url)
                                                 <a href="{{ $p->gmail_compose_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-success"
                                                     title="Apre Gmail ({{ \App\Models\Prospect::senderAccount() }}) con destinatario, oggetto e testo già compilati: lo invii tu">

@@ -570,6 +570,56 @@ class ProspectsTest extends TestCase
         $this->assertStringNotContainsString('gioie_rossi', explode('Qui vedi cosa facciamo: ', $conSettore->outreach_message)[1]);
     }
 
+    public function test_messaggio_versione_b_e_breve_con_domanda_e_link_a_parte(): void
+    {
+        $a = $this->prospect(['instagram_handle' => 'moda_a', 'name' => 'Moda A', 'city' => 'Livorno', 'sector' => 'Abbigliamento',
+            'website_status' => 'none', 'has_physical_store' => true]);
+        $b = $this->prospect(['instagram_handle' => 'moda_b', 'name' => 'Moda B', 'city' => 'Livorno', 'sector' => 'Abbigliamento',
+            'website_status' => 'none', 'has_physical_store' => true, 'message_variant' => 'b']);
+
+        // Senza versione = messaggio attuale (profili contattati finora): link senza suffisso.
+        $this->assertStringContainsString('https://midalot.live/ig/abbigliamento' . "\n", $a->outreach_message);
+        $this->assertStringContainsString('Online non vedo ancora un sito tuo', $a->outreach_message);
+
+        $msg = $b->outreach_message;
+        $this->assertStringStartsWith('Ciao Moda B, sono Antonio di Midalot (@mida.lot).', $msg);
+        $this->assertStringContainsString('Cercando attività di abbigliamento a Livorno ho trovato il tuo profilo', $msg);
+        $this->assertStringContainsString('Ti va di vedere un esempio? https://midalot.live/ig/abbigliamento-b', $msg); // contato a parte
+        $this->assertStringContainsString('non ti scrivo più', $msg);
+        // Nessuna affermazione su sito o negozio, nemmeno se ci sono i dati.
+        $this->assertStringNotContainsString('non vedo', $msg);
+        $this->assertStringNotContainsString('negozio', $msg);
+        $this->assertStringNotContainsString('hai già un sito', $msg);
+        $this->assertLessThan(mb_strlen($a->outreach_message), mb_strlen($msg));
+
+        $senzaCitta = $this->prospect(['instagram_handle' => 'solo_b', 'sector' => null, 'city' => null, 'message_variant' => 'b']);
+        $this->assertStringContainsString('Ho trovato il tuo profilo.', $senzaCitta->outreach_message);
+        $this->assertStringContainsString('https://midalot.live/ig/b', $senzaCitta->outreach_message);
+
+        // La campagna "clienti_abbigliamento_b" e' una etichetta valida per il contatore.
+        $this->assertTrue(\App\Models\CampaignVisit::isValidCampaign('clienti_abbigliamento_b'));
+    }
+
+    public function test_import_alterna_le_versioni_del_messaggio_solo_per_i_profili_instagram(): void
+    {
+        $file = $this->writeJson($this->importData([
+            ['handle' => 'uno_shop'], ['handle' => 'due_shop'], ['handle' => 'tre_shop'],
+            ['name' => 'Officina Rossi', 'city' => 'Bari', 'email' => 'info@rossi.example'],
+        ]));
+
+        $this->artisan('app:import-prospects', ['file' => $file])->assertSuccessful();
+
+        $this->assertSame('a', Prospect::where('instagram_handle', 'uno_shop')->value('message_variant'));
+        $this->assertSame('b', Prospect::where('instagram_handle', 'due_shop')->value('message_variant'));
+        $this->assertSame('a', Prospect::where('instagram_handle', 'tre_shop')->value('message_variant'));
+        $this->assertNull(Prospect::where('name', 'Officina Rossi')->value('message_variant')); // le aziende usano l'email
+
+        // Il prossimo import riparte dall'alternanza (l'ultimo era "a": il successivo e' "b").
+        $file2 = $this->writeJson($this->importData([['handle' => 'quattro_shop']]));
+        $this->artisan('app:import-prospects', ['file' => $file2])->assertSuccessful();
+        $this->assertSame('b', Prospect::where('instagram_handle', 'quattro_shop')->value('message_variant'));
+    }
+
     public function test_il_messaggio_cambia_con_la_situazione_del_sito_e_non_inventa_nulla(): void
     {
         $conSito = $this->prospect(['website_status' => 'yes', 'has_physical_store' => null, 'city' => 'Napoli']);

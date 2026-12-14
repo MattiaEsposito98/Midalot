@@ -19,6 +19,11 @@ class ProspectMessage
 {
     public static function for(Prospect $p): string
     {
+        // Test A/B: la versione "b" e' un messaggio breve con una domanda e un link tracciato a parte.
+        if ($p->message_variant === 'b') {
+            return self::variantB($p);
+        }
+
         $name = self::displayName($p);
 
         // Il negozio fisico si cita SOLO se e' verificato (indirizzo in bio) e c'e' la citta': nel dubbio non se ne parla.
@@ -54,7 +59,38 @@ class ProspectMessage
         $sector = Str::limit(Str::slug((string) $p->sector, '-'), 28, '');
         $channel = $channel === 'mail' ? 'mail' : 'ig';
 
+        // Versione "b" del test A/B: stesso percorso con "-b" (campagna clienti_<settore>_b), cosi' si conta a parte.
+        if ($channel === 'ig' && $p->message_variant === 'b') {
+            $sector = $sector !== '' ? $sector . '-b' : 'b';
+        }
+
         return 'https://midalot.live/' . $channel . ($sector !== '' ? '/' . $sector : '');
+    }
+
+    /**
+     * Versione "b": breve, una domanda, nessuna affermazione sul sito o sul negozio (non si dice nulla che non
+     * si possa sapere con certezza). Cita solo il settore e la citta' con cui abbiamo trovato il profilo.
+     */
+    private static function variantB(Prospect $p): string
+    {
+        $name = self::displayName($p);
+        $sector = mb_strtolower(trim((string) $p->sector));
+        $city = trim((string) $p->city);
+
+        $found = 'Ho trovato il tuo profilo';
+        if ($sector !== '' && $city !== '') {
+            $found = "Cercando attività di {$sector} a {$city} ho trovato il tuo profilo";
+        } elseif ($sector !== '') {
+            $found = "Cercando attività di {$sector} ho trovato il tuo profilo";
+        }
+
+        $parts = [
+            "Ciao {$name}, sono Antonio di Midalot (@mida.lot). {$found}.",
+            "Realizziamo siti web su misura per attività come la tua. Ti va di vedere un esempio? " . self::trackedLink($p),
+            "Se non ti interessa, dimmelo e non ti scrivo più. Grazie e buona giornata!",
+        ];
+
+        return implode("\n\n", $parts);
     }
 
     /** Oggetto dell'email (azienda senza Instagram): breve e senza trucchi, cambia con la situazione del sito. */
