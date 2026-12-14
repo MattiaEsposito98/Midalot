@@ -592,6 +592,9 @@ class ProspectsTest extends TestCase
         $this->assertStringNotContainsString('hai già un sito', $msg);
         $this->assertLessThan(mb_strlen($a->outreach_message), mb_strlen($msg));
 
+        $arezzo = $this->prospect(['instagram_handle' => 'ad_b', 'sector' => 'Abbigliamento', 'city' => 'Arezzo', 'message_variant' => 'b']);
+        $this->assertStringContainsString('attività di abbigliamento ad Arezzo ho trovato', $arezzo->outreach_message); // d eufonica
+
         $senzaCitta = $this->prospect(['instagram_handle' => 'solo_b', 'sector' => null, 'city' => null, 'message_variant' => 'b']);
         $this->assertStringContainsString('Ho trovato il tuo profilo.', $senzaCitta->outreach_message);
         $this->assertStringContainsString('https://midalot.live/ig/b', $senzaCitta->outreach_message);

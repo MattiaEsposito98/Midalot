@@ -77,9 +77,12 @@ class ProspectMessage
         $sector = mb_strtolower(trim((string) $p->sector));
         $city = trim((string) $p->city);
 
+        // "a Roma" ma "ad Arezzo" (la d eufonica davanti alla a).
+        $in = preg_match('/^a/iu', $city) ? 'ad' : 'a';
+
         $found = 'Ho trovato il tuo profilo';
         if ($sector !== '' && $city !== '') {
-            $found = "Cercando attività di {$sector} a {$city} ho trovato il tuo profilo";
+            $found = "Cercando attività di {$sector} {$in} {$city} ho trovato il tuo profilo";
         } elseif ($sector !== '') {
             $found = "Cercando attività di {$sector} ho trovato il tuo profilo";
         }
