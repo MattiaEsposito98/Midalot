@@ -99,17 +99,31 @@
             const frame = document.getElementById('preview');
             let timer = null;
 
+            // textContent: il messaggio non diventa mai HTML.
+            const message = (text) => {
+                const p = document.createElement('p');
+                p.style.cssText = 'font-family:sans-serif;padding:16px';
+                p.textContent = text;
+                return p.outerHTML;
+            };
+
             async function refresh() {
                 const data = new FormData(form);
                 try {
                     const res = await fetch(@json(route('admin.midalario.announce.preview', $quiz)), {
                         method: 'POST',
                         body: data,
-                        headers: { 'Accept': 'text/html', 'X-Requested-With': 'XMLHttpRequest' },
+                        headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
                     });
-                    frame.srcdoc = res.ok ? await res.text() : '<p style="font-family:sans-serif;padding:16px">Compila oggetto e testo per vedere l\'anteprima.</p>';
+                    if (res.ok) {
+                        frame.srcdoc = await res.text();
+                        return;
+                    }
+                    // Con Accept JSON un errore arriva come messaggio, non come pagina admin intera.
+                    const errors = res.status === 422 ? Object.values((await res.json()).errors || {}).flat() : [];
+                    frame.srcdoc = message(errors.length ? 'Anteprima non disponibile: ' + errors.join(' ') : 'Anteprima non disponibile: ricarica la pagina.');
                 } catch (e) {
-                    frame.srcdoc = '<p style="font-family:sans-serif;padding:16px">Anteprima non disponibile.</p>';
+                    frame.srcdoc = message('Anteprima non disponibile.');
                 }
             }
 

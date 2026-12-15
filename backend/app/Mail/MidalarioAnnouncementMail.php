@@ -56,9 +56,17 @@ class MidalarioAnnouncementMail extends Mailable
         $when = $quiz->midalario_scheduled_at?->locale('it');
         $quando = $when ? Str::ucfirst($when->translatedFormat('l j F')) . ' alle ' . $when->format('H:i') : 'Presto';
 
-        return $quiz->midalario_prize
-            ? "{$quiz->title}: {$quando}, in palio {$quiz->midalario_prize}"
-            : "{$quiz->title}: {$quando} 🎙️";
+        $subject = "{$quiz->title}: {$quando}";
+
+        // Un premio lungo non sta nell'oggetto (massimo 150 caratteri): resta nel testo dell'email.
+        if ($quiz->midalario_prize) {
+            $full = "{$subject}, in palio {$quiz->midalario_prize}";
+            $subject = mb_strlen($full) <= 100 ? $full : "{$subject}, premi in palio!";
+        } else {
+            $subject .= " 🎙️";
+        }
+
+        return Str::limit($subject, 147);
     }
 
     /** Testo introduttivo proposto, da modificare in admin. */

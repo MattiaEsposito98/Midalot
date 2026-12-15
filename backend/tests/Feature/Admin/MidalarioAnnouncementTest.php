@@ -76,6 +76,31 @@ class MidalarioAnnouncementTest extends TestCase
         $this->assertStringContainsString('&lt;b&gt;due&lt;/b&gt;', $html); // il testo dell'admin non diventa HTML
     }
 
+    public function test_con_un_premio_lungo_l_oggetto_proposto_e_valido(): void
+    {
+        $prize = str_repeat('premio lungo ', 18); // 234 caratteri
+        $quiz = $this->midalario(['midalario_prize' => $prize]);
+        $subject = MidalarioAnnouncementMail::defaultSubject($quiz);
+
+        $this->assertLessThanOrEqual(150, mb_strlen($subject));
+        $this->assertStringContainsString('premi in palio', $subject);
+        $this->assertStringContainsString('in palio Buono Amazon', MidalarioAnnouncementMail::defaultSubject($this->midalario()));
+        $this->assertLessThanOrEqual(150, mb_strlen(MidalarioAnnouncementMail::defaultSubject($this->midalario(['title' => str_repeat('Titolo ', 30)]))));
+
+        $html = $this->actingAs($this->admin())
+            ->postJson("/admin/midalario/{$quiz->id}/annuncio/anteprima", ['subject' => $subject, 'body' => 'Testo'])
+            ->assertOk()->getContent();
+        $this->assertStringContainsString(trim($prize), $html);
+    }
+
+    public function test_l_anteprima_con_dati_sbagliati_da_un_messaggio_e_non_una_pagina(): void
+    {
+        $this->actingAs($this->admin())
+            ->postJson('/admin/midalario/'.$this->midalario()->id.'/annuncio/anteprima', ['subject' => str_repeat('a', 151), 'body' => 'Testo'])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('subject');
+    }
+
     public function test_la_prova_arriva_solo_all_admin(): void
     {
         Mail::fake();

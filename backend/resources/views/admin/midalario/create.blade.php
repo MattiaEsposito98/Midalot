@@ -46,7 +46,7 @@
                     </div>
                     <div class="full">
                         <label class="form-label" for="midalario_prize">Premio (opzionale)</label>
-                        <input class="form-control" id="midalario_prize" name="midalario_prize" maxlength="150" placeholder="Es. Buono Amazon da 10 euro" value="{{ old('midalario_prize') }}">
+                        <input class="form-control" id="midalario_prize" name="midalario_prize" maxlength="255" placeholder="Es. Buono Amazon da 10 euro" value="{{ old('midalario_prize') }}">
                         <small class="admin-muted">Compare nell'email di annuncio e nella pagina del Midalario. Lascia vuoto se non c'è un premio.</small>
                     </div>
                 </div>

@@ -117,7 +117,7 @@ class MidalarioAnnouncementController extends Controller
             'subject' => ['required', 'string', 'max:150'],
             'body' => ['required', 'string', 'max:3000'],
             'send_again' => $strict ? ['nullable', 'boolean'] : ['nullable'],
-        ]);
+        ], [], ['subject' => "l'oggetto", 'body' => 'il testo di apertura']);
     }
 
     private function ensureMidalario(Quiz $quiz): void

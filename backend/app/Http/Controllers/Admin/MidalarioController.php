@@ -424,7 +424,7 @@ class MidalarioController extends Controller
             'description' => ['nullable', 'string'],
             'is_active' => ['required', 'boolean'],
             'midalario_scheduled_at' => ['required', 'date'],
-            'midalario_prize' => ['nullable', 'string', 'max:150'],
+            'midalario_prize' => ['nullable', 'string', 'max:255'],
             'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png', 'max:2048'],
         ]);
     }
