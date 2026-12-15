@@ -115,7 +115,7 @@ import {
   Cagnolino,
   AuraCoriandoli,
 } from "./themeModels3"
-import { EmblemaCosmico, VisoreTattico, MantelloStellare, MantelloStelleCadenti, Calderone, GufoPostino } from "./eventModels"
+import { EmblemaCosmico, VisoreTattico, MantelloStellare, MantelloStelleCadenti, Calderone, GufoPostino, ScopaBefana, CappellinoCapodanno, ScialleBefana, CalzaBefana } from "./eventModels"
 
 // ---------------------------------------------------------------- catalogo (grafica)
 /*
@@ -416,4 +416,11 @@ export const ITEM_MODELS = {
   magia_gufo_postino: { slot: "pet", Model: GufoPostino },
   cornice_incantata: { slot: "frame" },
   titolo_custode_incantesimi: { slot: "title" },
+
+  // Premi dei calendari (pannello admin -> Calendari a premi)
+  befana_scopa: { slot: "handR", Model: ScopaBefana },
+  capodanno_cappellino: { slot: "head", Model: CappellinoCapodanno },
+  befana_scialle: { slot: "neck", Model: ScialleBefana },
+  befana_calza: { slot: "handL", Model: CalzaBefana },
+  titolo_amico_befana: { slot: "title" },
 }

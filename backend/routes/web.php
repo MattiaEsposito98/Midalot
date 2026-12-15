@@ -174,6 +174,19 @@ Route::middleware(['auth', 'admin'])
             ->name('shop-events.toggle');
         Route::delete('negozio/eventi/{event}', [\App\Http\Controllers\Admin\ShopEventController::class, 'destroy'])
             ->name('shop-events.destroy');
+
+        // Calendari a premi (Befana, estate, avvento...)
+        Route::prefix('calendari')->name('prize-calendars.')->controller(\App\Http\Controllers\Admin\PrizeCalendarController::class)->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('nuovo', 'create')->name('create');
+            Route::post('/', 'store')->name('store');
+            Route::get('{calendar}/modifica', 'edit')->name('edit');
+            Route::put('{calendar}', 'update')->name('update');
+            Route::post('{calendar}/duplica', 'duplicate')->name('duplicate');
+            Route::post('{calendar}/toggle', 'toggle')->name('toggle');
+            Route::delete('{calendar}', 'destroy')->name('destroy');
+        });
+
         Route::post('avatar/vetrina', [AdminAvatarController::class, 'saveShowcase'])
             ->name('avatar.showcase.save');
         Route::put('avatar/vetrina/impostazioni', [AdminAvatarController::class, 'saveSettings'])

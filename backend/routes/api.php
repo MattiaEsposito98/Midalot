@@ -14,6 +14,7 @@ use App\Http\Controllers\Api\GuestChallengeController;
 use App\Http\Controllers\Api\MidalarioController;
 use App\Http\Controllers\Api\MinigiocoPlayController;
 use App\Http\Controllers\Api\PeriodLeaderboardController;
+use App\Http\Controllers\Api\PrizeCalendarController;
 use App\Http\Controllers\Api\QuizPlayController;
 use App\Http\Controllers\Api\ReferralController;
 use App\Http\Controllers\Api\ResetPasswordController;
@@ -66,6 +67,9 @@ Route::get('/guest-challenges/{token}', [GuestChallengeController::class, 'show'
 Route::post('/guest-challenges/{token}/start', [GuestChallengeController::class, 'start'])->middleware('throttle:20,1');
 Route::post('/guest-challenges/{token}/answer', [GuestChallengeController::class, 'answer'])->middleware('throttle:120,1');
 Route::post('/guest-challenges/{token}/finish', [GuestChallengeController::class, 'finish'])->middleware('throttle:20,1');
+
+// Calendario a premi in corso (visibile anche a chi non e' collegato)
+Route::get('/calendar', [PrizeCalendarController::class, 'show']);
 
 Route::get('/midalario/announcement', [MidalarioController::class, 'announcement']);
 
@@ -166,6 +170,9 @@ Route::middleware(['auth:sanctum', 'verified'])->group(function () {
     Route::get('/avatar/achievements', [AvatarController::class, 'achievements']);
     Route::post('/avatar/news/seen', [AvatarController::class, 'seen']);
     Route::post('/avatar/shop/{key}', [AvatarController::class, 'buy'])->middleware('throttle:20,1');
+
+    // Calendario a premi: apre la casella di oggi
+    Route::post('/calendar/open', [PrizeCalendarController::class, 'open'])->middleware('throttle:20,1');
 
     // Invita un amico
     Route::get('/referrals', [ReferralController::class, 'show']);

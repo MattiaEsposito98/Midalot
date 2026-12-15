@@ -54,6 +54,7 @@ const MidalarioRoom = lazy(() => import("./pages/Midalario/MidalarioRoom"))
 const MinigiochiList = lazy(() => import("./pages/Minigiochi/MinigiochiList"))
 const MinigiocoPlay = lazy(() => import("./pages/Minigiochi/MinigiocoPlay"))
 const MinigiocoReview = lazy(() => import("./pages/Minigiochi/MinigiocoReview"))
+const Calendario = lazy(() => import("./pages/Calendario/Calendario"))
 const Avatar = lazy(() => import("./pages/Avatar/Avatar"))
 
 function App() {
@@ -118,6 +119,7 @@ function App() {
           <Route path="/training/:categorySlug" element={<Training />} />
           <Route path="/training/play/:id" element={<TrainingPlay />} />
           <Route path="/training/play/:id/leaderboard" element={<TrainingLeaderboard />} />
+          <Route path="/calendario" element={<Calendario />} />
         </Route>
 
         {/* AREA PRIVATA */}

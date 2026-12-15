@@ -306,4 +306,12 @@ return [
     ['magia_gufo_postino', 'Gufo postino', 'pet', 'epico', null, 600, 1, null, true],
     ['cornice_incantata', 'Cornice incantata', 'frame', 'raro', null, 250, 1, null, true],
     ['titolo_custode_incantesimi', 'Custode degli incantesimi', 'title', 'epico', null, 400, 1, null, true],
+
+    // Premi dei calendari (pannello admin -> Calendari a premi): esclusivi mai in
+    // vendita, li assegna PrizeCalendarService. Befana 28/12/2026 - 6/1/2027.
+    ['befana_scopa', 'Scopa della Befana', 'handR', 'raro', null, null, 1, null, true],
+    ['capodanno_cappellino', 'Cappellino di Capodanno', 'head', 'raro', null, null, 1, null, true],
+    ['befana_scialle', 'Scialle della Befana', 'neck', 'raro', null, null, 1, null, true],
+    ['befana_calza', 'Calza della Befana', 'handL', 'epico', null, null, 1, null, true],
+    ['titolo_amico_befana', 'Amico della Befana', 'title', 'leggendario', null, null, 1, null, true],
 ];

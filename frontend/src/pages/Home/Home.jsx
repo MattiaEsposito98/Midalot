@@ -92,6 +92,7 @@ function Home() {
   const [rawMinigiochi, setRawMinigiochi] = useState([])
   const [trainingCategories, setTrainingCategories] = useState([])
   const [midalarioAnnouncement, setMidalarioAnnouncement] = useState(null)
+  const [calendar, setCalendar] = useState(null)
   const [selectedImage, setSelectedImage] = useState(null)
   const [showAuthModal, setShowAuthModal] = useState(false)
 
@@ -120,6 +121,15 @@ function Home() {
       .then((res) => setRawMinigiochi(res.data.minigiochi || []))
       .catch((err) => logError(err))
   }, [isLoggedIn])
+
+  // Calendario a premi in corso (dopo l'accesso dice se la casella di oggi e' gia' aperta).
+  useEffect(() => {
+    api.get("/calendar")
+      .then((res) => setCalendar(res.data.calendar?.preview ? null : res.data.calendar))
+      .catch((err) => logError(err))
+  }, [token])
+
+  const calendarOpened = calendar?.days.some((d) => d.position === calendar.today && d.state === "opened")
 
   const quizzes = useMemo(() => {
     if (!isLoggedIn) return []
@@ -180,6 +190,22 @@ function Home() {
             {midalarioBannerContent}
           </button>
         )
+      )}
+
+      {calendar && (
+        <Link to="/calendario" className={`container ${css.midalarioBanner}`}>
+          <span className={css.midalarioBannerIcon}>
+            <i className={`bi ${calendar.icon}`}></i>
+          </span>
+          <span className={css.midalarioBannerText}>
+            <strong>{calendar.name}</strong>
+            <span>{calendarOpened ? "Casella di oggi aperta: torna domani per la prossima!" : "La casella di oggi ti aspetta: scopri cosa c'è dentro!"}</span>
+          </span>
+          <span className={css.midalarioBannerCta}>
+            {calendarOpened ? "Vedi il calendario" : "Apri la casella"}
+            <i className="bi bi-arrow-right"></i>
+          </span>
+        </Link>
       )}
 
       <div className={`container ${css.hero}`}>
