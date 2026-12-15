@@ -46,6 +46,19 @@ function getMinigiocoLink(minigioco) {
   return `/minigiochi/${minigioco.id}`
 }
 
+// Banner del calendario chiuso con la X: l'annuncio non torna piu', quello del
+// calendario in corso torna il giorno dopo (c'e' una casella nuova).
+const CALENDAR_CLOSED_KEY = "calendarBannerClosed"
+const calendarBannerId = (calendar) => `${calendar.id}:${calendar.upcoming ? "annuncio" : calendar.today}`
+
+function readClosedCalendarBanner() {
+  try {
+    return localStorage.getItem(CALENDAR_CLOSED_KEY)
+  } catch {
+    return null
+  }
+}
+
 function getMidalarioMessage(status) {
   if (status === "open") return "Le iscrizioni sono aperte: partecipa ora!"
   if (status === "closed") return "Iscrizioni chiuse, il quiz sta per iniziare"
@@ -93,6 +106,7 @@ function Home() {
   const [trainingCategories, setTrainingCategories] = useState([])
   const [midalarioAnnouncement, setMidalarioAnnouncement] = useState(null)
   const [calendar, setCalendar] = useState(null)
+  const [closedCalendarBanner, setClosedCalendarBanner] = useState(readClosedCalendarBanner)
   const [selectedImage, setSelectedImage] = useState(null)
   const [showAuthModal, setShowAuthModal] = useState(false)
 
@@ -130,6 +144,28 @@ function Home() {
   }, [token])
 
   const calendarOpened = calendar?.days.some((d) => d.position === calendar.today && d.state === "opened")
+
+  function closeCalendarBanner() {
+    const id = calendarBannerId(calendar)
+    setClosedCalendarBanner(id)
+    try {
+      localStorage.setItem(CALENDAR_CLOSED_KEY, id)
+    } catch {
+      // Memoria del browser non disponibile: resta chiuso fino al ricaricamento.
+    }
+  }
+
+  let calendarText = "La casella di oggi ti aspetta: scopri cosa c'è dentro!"
+  let calendarCta = "Apri la casella"
+  if (calendar?.upcoming) {
+    const start = new Date(`${calendar.starts_on}T12:00:00`).toLocaleDateString("it-IT", { day: "numeric", month: "long" })
+    const items = calendar.days.some((d) => d.has_item) ? " e oggetti esclusivi" : ""
+    calendarText = `Si parte il ${start}! Una casella al giorno, fino a ${calendar.max_coins} monete${items}.`
+    calendarCta = "Scopri i premi"
+  } else if (calendarOpened) {
+    calendarText = "Casella di oggi aperta: torna domani per la prossima!"
+    calendarCta = "Vedi il calendario"
+  }
 
   const quizzes = useMemo(() => {
     if (!isLoggedIn) return []
@@ -192,20 +228,25 @@ function Home() {
         )
       )}
 
-      {calendar && (
-        <Link to="/calendario" className={`container ${css.midalarioBanner}`}>
-          <span className={css.midalarioBannerIcon}>
-            <i className={`bi ${calendar.icon}`}></i>
-          </span>
-          <span className={css.midalarioBannerText}>
-            <strong>{calendar.name}</strong>
-            <span>{calendarOpened ? "Casella di oggi aperta: torna domani per la prossima!" : "La casella di oggi ti aspetta: scopri cosa c'è dentro!"}</span>
-          </span>
-          <span className={css.midalarioBannerCta}>
-            {calendarOpened ? "Vedi il calendario" : "Apri la casella"}
-            <i className="bi bi-arrow-right"></i>
-          </span>
-        </Link>
+      {calendar && closedCalendarBanner !== calendarBannerId(calendar) && (
+        <div className={`container ${css.calendarBanner}`}>
+          <Link to="/calendario" className={css.midalarioBanner}>
+            <span className={css.midalarioBannerIcon}>
+              <i className={`bi ${calendar.icon}`}></i>
+            </span>
+            <span className={css.midalarioBannerText}>
+              <strong>{calendar.name}</strong>
+              <span>{calendarText}</span>
+            </span>
+            <span className={css.midalarioBannerCta}>
+              {calendarCta}
+              <i className="bi bi-arrow-right"></i>
+            </span>
+          </Link>
+          <button type="button" className={css.calendarBannerClose} onClick={closeCalendarBanner} aria-label="Chiudi l'avviso del calendario">
+            <i className="bi bi-x-lg" aria-hidden="true"></i>
+          </button>
+        </div>
       )}
 
       <div className={`container ${css.hero}`}>

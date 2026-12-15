@@ -21,10 +21,10 @@ class PrizeCalendarController extends Controller
         $calendar = $this->calendars->current();
         $preview = false;
 
-        // Gli admin vedono in anteprima il prossimo calendario programmato.
-        if (! $calendar && $user?->is_admin) {
-            $calendar = $this->calendars->upcoming();
-            $preview = $calendar !== null;
+        // Prossimo calendario: per tutti nei giorni di annuncio, prima in anteprima per gli admin.
+        if (! $calendar && ($next = $this->calendars->upcoming())) {
+            $preview = ! $next->isAnnounced();
+            $calendar = ! $preview || $user?->is_admin ? $next : null;
         }
 
         return response()->json([

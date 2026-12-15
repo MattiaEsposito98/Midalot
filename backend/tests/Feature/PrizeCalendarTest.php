@@ -189,6 +189,28 @@ class PrizeCalendarTest extends TestCase
         $this->getJson('/api/calendar', $token($this->createAdmin()))->assertJsonPath('calendar.preview', true);
     }
 
+    public function test_nei_giorni_di_annuncio_lo_vedono_tutti_ma_non_si_apre(): void
+    {
+        $this->travelTo('2026-12-25 23:59:59');
+        $this->getJson('/api/calendar')->assertJsonPath('calendar', null);
+
+        $this->travelTo('2026-12-26 00:00:01');
+        $this->getJson('/api/calendar')->assertOk()
+            ->assertJsonPath('calendar.upcoming', true)
+            ->assertJsonPath('calendar.preview', false)
+            ->assertJsonPath('calendar.today', null)
+            ->assertJsonPath('calendar.days.0.state', 'future');
+        $this->open($this->createUser(), 1)->assertStatus(422);
+
+        $this->calendar()->update(['announce_days' => 0]);
+        $this->travelTo('2026-12-27 12:00:00');
+        $this->app['auth']->forgetGuards();
+        $this->getJson('/api/calendar')->assertJsonPath('calendar', null);
+
+        $this->travelTo('2026-12-28 00:00:01');
+        $this->getJson('/api/calendar')->assertJsonPath('calendar.upcoming', false);
+    }
+
     public function test_calza_e_titolo_non_si_vedono_nel_negozio(): void
     {
         $keys = app(AvatarService::class)->catalog($this->createUser())->pluck('key');
@@ -234,6 +256,7 @@ class PrizeCalendarTest extends TestCase
             'palette' => 'estate',
             'starts_on' => '2027-07-01',
             'ends_on' => '2027-07-03',
+            'announce_days' => 3,
             'is_active' => '1',
             'days' => array_fill(0, 3, ['coins' => 20, 'game' => null]),
             'streak_days' => 2,

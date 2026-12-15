@@ -185,6 +185,10 @@ function Calendario() {
         </p>
       )}
 
+      {calendar.upcoming && !calendar.preview && (
+        <p className={css.status}>Si parte il {longDate(calendar.starts_on)}: torna quel giorno per aprire la prima casella!</p>
+      )}
+
       {isLoggedIn && todayBox && (
         <p className={css.status} aria-live="polite">
           {todayBox.state === "today"

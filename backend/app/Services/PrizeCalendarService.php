@@ -25,7 +25,7 @@ class PrizeCalendarService
         return PrizeCalendar::live()->with(['days.item', 'minItem', 'fullItem'])->orderBy('starts_on')->first();
     }
 
-    /** Prossimo calendario programmato: lo vedono in anteprima solo gli admin. */
+    /** Prossimo calendario programmato: lo vedono tutti dai giorni di annuncio, prima solo gli admin. */
     public function upcoming(): ?PrizeCalendar
     {
         return PrizeCalendar::where('is_active', true)->whereDate('starts_on', '>', today())
@@ -171,6 +171,7 @@ class PrizeCalendarService
             'starts_on' => $calendar->starts_on->toDateString(),
             'ends_on' => $calendar->ends_on->toDateString(),
             'preview' => $preview,
+            'upcoming' => $calendar->starts_on->gt(today()),
             'today' => $today,
             'opened_count' => count($opened),
             'max_coins' => (int) $calendar->days->sum('coins') + $calendar->streak_coins + $calendar->full_coins,

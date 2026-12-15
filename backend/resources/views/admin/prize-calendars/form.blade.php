@@ -59,15 +59,20 @@
                     <label class="form-label" for="description">Frase (facoltativa)</label>
                     <input type="text" id="description" name="description" class="form-control" maxlength="255" value="{{ old('description', $calendar->description) }}" placeholder="Ogni giorno una casella da aprire e un premio da scoprire!">
                 </div>
-                <div class="col-md-4">
+                <div class="col-md-3">
                     <label class="form-label" for="starts_on">Primo giorno</label>
                     <input type="date" id="starts_on" name="starts_on" class="form-control" required @disabled($locked) value="{{ old('starts_on', $calendar->starts_on?->toDateString()) }}">
                 </div>
-                <div class="col-md-4">
+                <div class="col-md-3">
                     <label class="form-label" for="ends_on">Ultimo giorno (compreso)</label>
                     <input type="date" id="ends_on" name="ends_on" class="form-control" required @disabled($locked) value="{{ old('ends_on', $calendar->ends_on?->toDateString()) }}">
                 </div>
-                <div class="col-md-4 d-flex align-items-end">
+                <div class="col-md-3">
+                    <label class="form-label" for="announce_days">Annuncio in Home (giorni prima)</label>
+                    <input type="number" id="announce_days" name="announce_days" class="form-control" min="0" max="14" required @disabled($locked) value="{{ old('announce_days', $calendar->announce_days) }}">
+                    <div class="form-text">0 = nessun annuncio.</div>
+                </div>
+                <div class="col-md-3 d-flex align-items-center">
                     <div class="form-check form-switch">
                         <input type="hidden" name="is_active" value="0">
                         <input class="form-check-input" type="checkbox" name="is_active" value="1" id="is_active" @checked(old('is_active', $calendar->is_active))>

@@ -47,6 +47,7 @@ class PrizeCalendarController extends Controller
         return view('admin.prize-calendars.form', $this->formData(new PrizeCalendar([
             'icon' => 'bi-calendar-heart',
             'palette' => 'midalot',
+            'announce_days' => 2,
             'streak_days' => 5,
             'streak_coins' => 100,
             'min_boxes' => 7,
@@ -143,6 +144,7 @@ class PrizeCalendarController extends Controller
         $data = $request->validate([
             'starts_on' => ['required', 'date', 'after_or_equal:today'],
             'ends_on' => ['required', 'date', 'after_or_equal:starts_on'],
+            'announce_days' => ['required', 'integer', 'min:0', 'max:14'],
         ]);
         $from = Carbon::parse($data['starts_on'])->startOfDay();
         $to = Carbon::parse($data['ends_on'])->startOfDay();

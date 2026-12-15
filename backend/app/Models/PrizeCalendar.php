@@ -12,7 +12,7 @@ use Illuminate\Support\Carbon;
 class PrizeCalendar extends Model
 {
     protected $fillable = [
-        'name', 'description', 'icon', 'palette', 'starts_on', 'ends_on',
+        'name', 'description', 'icon', 'palette', 'starts_on', 'ends_on', 'announce_days',
         'streak_days', 'streak_coins', 'min_boxes', 'min_item_id',
         'full_coins', 'full_item_id', 'is_active',
     ];
@@ -20,6 +20,7 @@ class PrizeCalendar extends Model
     protected $casts = [
         'starts_on' => 'date',
         'ends_on' => 'date',
+        'announce_days' => 'integer',
         'streak_days' => 'integer',
         'streak_coins' => 'integer',
         'min_boxes' => 'integer',
@@ -80,6 +81,13 @@ class PrizeCalendar extends Model
     public function hasStarted(): bool
     {
         return $this->exists && $this->starts_on->lte(today());
+    }
+
+    /** Non ancora iniziato, ma gia' annunciato sul sito. */
+    public function isAnnounced(): bool
+    {
+        return $this->is_active && $this->starts_on->gt(today())
+            && today()->gte($this->starts_on->copy()->subDays($this->announce_days));
     }
 
     /** programmato | in_corso | finito | sospeso */

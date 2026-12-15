@@ -30,6 +30,35 @@
   transform: translateY(-2px);
 }
 
+.calendarBanner {
+  position: relative;
+  padding: 0;
+}
+
+.calendarBanner .midalarioBanner {
+  padding-right: 60px;
+}
+
+.calendarBannerClose {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #ffffff;
+}
+
+.calendarBannerClose:hover,
+.calendarBannerClose:focus-visible {
+  background: rgba(255, 255, 255, 0.18);
+}
+
 .midalarioBannerIcon {
   display: inline-flex;
   align-items: center;

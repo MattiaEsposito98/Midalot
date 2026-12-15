@@ -25,6 +25,7 @@
         <ul class="mb-0 mt-1">
             <li>Una casella al giorno: si apre <b>solo nel suo giorno</b>, quelle perse non si recuperano. Le monete arrivano subito.</li>
             <li>Pagina del sito, banner in Home e premi <b>partono e finiscono da soli</b> nelle date scelte.</li>
+            <li>Nei giorni di <b>annuncio</b> scelti, la Home mostra già un banner "si parte il..." e la pagina fa vedere le caselle ancora chiuse. Il banner si può chiudere con la X.</li>
             <li>Per un nuovo evento usa <b>Duplica</b>: copia caselle e premi, poi cambi nome, date e colori e lo attivi.</li>
             <li>Dal primo giorno <b>date e premi sono bloccati</b>; testi, icona e colori si possono ancora cambiare.</li>
             <li>Può essere attivo <b>un solo calendario alla volta</b>. Prima dell'inizio, entrando nel sito con un account admin, lo vedi in anteprima su <code>/calendario</code>.</li>
@@ -46,6 +47,9 @@
                     </h2>
                     <p class="admin-muted mb-0">
                         Dal <b>{{ $calendar->starts_on->format('d/m/Y') }}</b> al <b>{{ $calendar->ends_on->format('d/m/Y') }}</b> · {{ $calendar->length() }} caselle
+                        @if ($calendar->state() === 'programmato' && $calendar->announce_days > 0)
+                            · annuncio in Home dal <b>{{ $calendar->starts_on->copy()->subDays($calendar->announce_days)->format('d/m') }}</b>
+                        @endif
                         @if ($calendar->description)
                             · {{ $calendar->description }}
                         @endif
