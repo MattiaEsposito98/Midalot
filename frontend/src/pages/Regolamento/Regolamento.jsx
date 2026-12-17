@@ -305,7 +305,7 @@ function buildRegolamentoPdf() {
   doc.setFont("helvetica", "italic")
   doc.setFontSize(8.5)
   doc.setTextColor("#647084")
-  doc.text("Ultimo aggiornamento: 9 dicembre 2026 — midalot.live", pageWidth / 2, y, { align: "center" })
+  doc.text("Ultimo aggiornamento: 17 dicembre 2026 — midalot.live", pageWidth / 2, y, { align: "center" })
 
   const pageCount = doc.internal.getNumberOfPages()
   for (let i = 1; i <= pageCount; i++) {
