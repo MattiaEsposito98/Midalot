@@ -10,6 +10,10 @@ import QuestionAudio from "../../components/QuestionAudio/QuestionAudio"
 import { trackEvent } from "../../utils/analytics"
 import QuestionCategory from "../Sfide/QuestionCategory"
 
+// Quanto resta visibile il verde/rosso sulla risposta scelta (deve stare
+// sotto i 250ms + CORRECT_FEEDBACK_PAUSE_MS che il server compensa).
+const FEEDBACK_PAUSE_MS = 1100
+
 function shuffleArray(array) {
   const copy = [...array]
 
@@ -35,6 +39,8 @@ function Quiz() {
   const [timeLeft, setTimeLeft] = useState(0)
   const [questionStartedAt, setQuestionStartedAt] = useState(null)
   const [selectedAnswerId, setSelectedAnswerId] = useState(null)
+  // "correct" | "wrong": colora la risposta scelta prima di andare avanti
+  const [answerFeedback, setAnswerFeedback] = useState(null)
   const [submitting, setSubmitting] = useState(false)
   const [result, setResult] = useState(null)
   const [questionLocked, setQuestionLocked] = useState(false)
@@ -145,6 +151,7 @@ function Quiz() {
 
     setTimeLeft(maxTime)
     setSelectedAnswerId(null)
+    setAnswerFeedback(null)
     setQuestionStartedAt(startedAt)
     setQuestionLockedSafe(false)
     setSubmittingSafe(false)
@@ -237,6 +244,8 @@ function Quiz() {
         answered: data.answered,
         correctAnswers: data.correct_answers,
         total: data.total_questions,
+        // Training della domanda sbagliata, per invitare a ripassarlo
+        origin: data.eliminated ? currentQuestionRef.current?.origin ?? null : null,
       })
       return
     }
@@ -326,7 +335,10 @@ function Quiz() {
         return
       }
 
-      await new Promise((resolve) => setTimeout(resolve, 250))
+      // Luce verde (o rossa) sulla risposta scelta per un attimo, poi si va
+      // avanti. La pausa e' compensata dal server (CORRECT_FEEDBACK_PAUSE_MS).
+      setAnswerFeedback(data.correct ? "correct" : "wrong")
+      await new Promise((resolve) => setTimeout(resolve, FEEDBACK_PAUSE_MS))
       applyAnswerResponse(data)
     } catch (err) {
       logError(err)
@@ -390,6 +402,29 @@ function Quiz() {
             <strong className={styles.scoreValue}>{formatQuizScore(result.score)}</strong>
           </div>
           <XpGain awarded={result.xpAwarded} xp={result.xp} />
+          {lost && (
+            <div className={styles.trainingInvite}>
+              <i className="bi bi-lightbulb-fill"></i>
+              <div>
+                <strong>Allenati per il prossimo One Shot</strong>
+                <p>
+                  {result.origin
+                    ? <>La domanda veniva dal Training <em>{result.origin.training}</em>: ripassalo, nei Training puoi riprovare quante volte vuoi.</>
+                    : "Nei Training trovi le domande da cui nascono i One Shot e puoi riprovare quante volte vuoi."}
+                </p>
+                <div className={styles.trainingInviteActions}>
+                  {result.origin?.training_id && (
+                    <Link to={`/training/play/${result.origin.training_id}`} className="btn btn-success btn-sm">
+                      <i className="bi bi-arrow-repeat"></i> Ripassa questo Training
+                    </Link>
+                  )}
+                  <Link to="/training" className="btn btn-outline-success btn-sm">
+                    Vai ai Training
+                  </Link>
+                </div>
+              </div>
+            </div>
+          )}
           <div className={styles.resultActions}>
             <button className="btn btn-primary" onClick={handleBackToQuizOneShot}>
               Torna ai Quiz One Shot
@@ -507,7 +542,15 @@ function Quiz() {
               <button
                 key={answer.id}
                 type="button"
-                className={`${styles.answerBtn} ${selectedAnswerId === answer.id ? styles.answerSelected : ""}`}
+                className={`${styles.answerBtn} ${
+                  selectedAnswerId === answer.id
+                    ? answerFeedback === "correct"
+                      ? styles.answerCorrect
+                      : answerFeedback === "wrong"
+                        ? styles.answerWrong
+                        : styles.answerSelected
+                    : ""
+                }`}
                 onClick={() => handleAnswer(answer.id)}
                 disabled={submitting || !!selectedAnswerId || questionLocked}
               >
@@ -515,6 +558,9 @@ function Quiz() {
                   {String.fromCharCode(65 + index)}
                 </span>
                 <span className={styles.answerText}>{answer.answer_text}</span>
+                {selectedAnswerId === answer.id && answerFeedback && (
+                  <i className={`${styles.answerMark} bi ${answerFeedback === "correct" ? "bi-check-circle-fill" : "bi-x-circle-fill"}`}></i>
+                )}
               </button>
             ))}
           </div>

@@ -21,6 +21,13 @@ class QuizPlayController extends Controller
 
     private const MAX_SPEED_BONUS = 3000;
 
+    /**
+     * Pausa in piu' (oltre ai 250ms standard) in cui il browser mostra la
+     * risposta giusta in verde prima della domanda dopo: il server non deve
+     * contarla nel tempo della domanda successiva.
+     */
+    public const CORRECT_FEEDBACK_PAUSE_MS = 900;
+
     public function start(Request $request, Quiz $quiz)
     {
         // Solo Quiz One Shot: senza questo controllo si potrebbe avviare un
@@ -58,9 +65,10 @@ class QuizPlayController extends Controller
             ], 403);
         }
 
-        // L'ordine delle domande lo decide il server e resta fisso per il tentativo:
-        // il browser riceve UNA domanda alla volta (chi viene eliminato non vede le altre).
-        $order = $quiz->questions()->inRandomOrder()->pluck('id')->all();
+        // Ordine delle domande uguale per tutti (quello in cui l'admin le ha
+        // aggiunte), cosi' la gara e' alla pari. Il browser riceve UNA domanda
+        // alla volta (chi viene eliminato non vede le altre).
+        $order = $quiz->questions()->orderBy('id')->pluck('id')->all();
 
         if (count($order) === 0) {
             return response()->json(['message' => 'Questo quiz non ha domande'], 403);
@@ -136,7 +144,7 @@ class QuizPlayController extends Controller
         }
 
         // Si risponde nell'ordine deciso dal server, una domanda alla volta.
-        $order = $attempt->question_order ?: $attempt->quiz->questions()->inRandomOrder()->pluck('id')->all();
+        $order = $attempt->question_order ?: $attempt->quiz->questions()->orderBy('id')->pluck('id')->all();
         $answeredIds = QuizAnswer::where('attempt_id', $attempt->id)->pluck('question_id')->all();
         $expectedId = collect($order)->first(fn ($id) => ! in_array($id, $answeredIds, true));
 
@@ -153,7 +161,7 @@ class QuizPlayController extends Controller
         $lastAnsweredAt = QuizAnswer::where('attempt_id', $attempt->id)->max('created_at');
         $lastEventAt = $lastAnsweredAt ? Carbon::parse($lastAnsweredAt) : $attempt->started_at;
 
-        $timeTaken = AnswerTimer::resolve((int) $request->time_taken, $lastEventAt, $maxTimeMs);
+        $timeTaken = AnswerTimer::resolve((int) $request->time_taken, $lastEventAt, $maxTimeMs, $lastAnsweredAt ? self::CORRECT_FEEDBACK_PAUSE_MS : 0);
 
         // Fuori tempo (oltre il limite + tolleranza): vale come tempo scaduto.
         if (AnswerTimer::isLate($lastEventAt, $maxTimeMs)) {

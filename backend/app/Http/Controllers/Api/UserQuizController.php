@@ -157,6 +157,7 @@ class UserQuizController extends Controller
                 'category' => $origin->trainingCategory->name,
                 'subcategory' => $origin->trainingSubcategory?->name,
                 'training' => $origin->title,
+                'training_id' => $origin->id,
             ] : null,
             'question_text' => $question->question_text,
             'image' => $question->image_path ? asset('storage/' . $question->image_path) : null,
@@ -206,7 +207,7 @@ class UserQuizController extends Controller
 
         $quiz->load([
             'questions' => function ($q) {
-                $q->inRandomOrder()
+                $q->orderBy('id')
                     ->select(
                         'id',
                         'quiz_id',

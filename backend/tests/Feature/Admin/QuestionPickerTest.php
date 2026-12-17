@@ -124,7 +124,7 @@ class QuestionPickerTest extends TestCase
         // si ricorda da quale Training viene, e il One Shot lo mostra sotto la domanda
         $this->assertSame($training->id, $copy->origin_quiz_id);
         $this->assertSame(
-            ['category' => 'Anime', 'subcategory' => null, 'training' => 'Training Anime'],
+            ['category' => 'Anime', 'subcategory' => null, 'training' => 'Training Anime', 'training_id' => $training->id],
             \App\Http\Controllers\Api\UserQuizController::playQuestion($copy)['origin']
         );
 

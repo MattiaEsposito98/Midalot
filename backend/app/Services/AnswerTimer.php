@@ -57,7 +57,7 @@ class AnswerTimer
         return $lastEventAt->diffInMilliseconds(now()) > $maxTimeMs + self::LATE_TOLERANCE_MS;
     }
 
-    public static function resolve(?int $clientTimeMs, ?Carbon $lastEventAt, int $maxTimeMs): int
+    public static function resolve(?int $clientTimeMs, ?Carbon $lastEventAt, int $maxTimeMs, int $extraPauseMs = 0): int
     {
         $claimedMs = max(0, (int) $clientTimeMs);
 
@@ -65,7 +65,7 @@ class AnswerTimer
             return (int) min($claimedMs, $maxTimeMs);
         }
 
-        $observedMs = max(0, (int) $lastEventAt->diffInMilliseconds(now()) - self::GRACE_MS);
+        $observedMs = max(0, (int) $lastEventAt->diffInMilliseconds(now()) - self::GRACE_MS - max(0, $extraPauseMs));
 
         return (int) min(max($claimedMs, $observedMs), $maxTimeMs);
     }

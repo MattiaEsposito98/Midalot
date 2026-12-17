@@ -447,3 +447,47 @@
   -webkit-user-drag: none;
   pointer-events: none;
 }
+
+.answerMark {
+  margin-left: auto;
+  font-size: 1.4rem;
+}
+
+.answerCorrect .answerMark {
+  color: #198754;
+}
+
+.answerWrong .answerMark {
+  color: #dc3545;
+}
+
+.trainingInvite {
+  display: flex;
+  gap: 14px;
+  margin: 22px auto 0;
+  max-width: 460px;
+  padding: 16px 18px;
+  border: 1px solid #b7e1c6;
+  border-radius: 10px;
+  background: #eef9f2;
+  text-align: left;
+}
+
+.trainingInvite > i {
+  color: #198754;
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.trainingInvite p {
+  margin: 4px 0 12px;
+  color: #3d4a5c;
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+
+.trainingInviteActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

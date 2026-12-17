@@ -137,6 +137,43 @@ class UserQuizApiTest extends TestCase
             ->assertJsonPath('next_question.id', $order[1]);
     }
 
+    public function test_le_domande_hanno_lo_stesso_ordine_per_tutti(): void
+    {
+        $quiz = $this->createAssignedQuiz();
+        $this->addQuestions($quiz, 5);
+        $expected = $quiz->questions()->orderBy('id')->pluck('id')->all();
+
+        foreach (range(1, 3) as $i) {
+            $user = $this->createUser();
+            $start = $this->actingAs($user, 'sanctum')->postJson("/api/quiz/{$quiz->id}/start")->assertCreated();
+
+            $this->assertSame($expected, QuizAttempt::findOrFail($start->json('attempt_id'))->question_order);
+            $this->assertSame($expected[0], $start->json('question.id'));
+        }
+    }
+
+    public function test_la_pausa_della_luce_verde_non_toglie_tempo_alla_domanda_dopo(): void
+    {
+        // created_at si salva al secondo: si parte da un secondo pieno
+        $this->travelTo(now()->startOfSecond());
+        $user = $this->createUser();
+        $quiz = $this->createAssignedQuiz();
+        $this->addQuestions($quiz, 3);
+
+        $start = $this->actingAs($user, 'sanctum')->postJson("/api/quiz/{$quiz->id}/start")->assertCreated();
+        $attemptId = $start->json('attempt_id');
+
+        $this->answerExpected($user, $attemptId, true, 2000)->assertOk();
+
+        // Il browser mostra il verde ~1,1 s poi la domanda dopo, risposta in 3 s:
+        // il server vede ~4,1 s ma deve tenere i 3 s dichiarati.
+        $this->travel(4100)->milliseconds();
+        $this->answerExpected($user, $attemptId, true, 3000)->assertOk();
+
+        $last = QuizAnswer::where('attempt_id', $attemptId)->orderByDesc('id')->first();
+        $this->assertSame(3000, (int) $last->time_taken);
+    }
+
     public function test_non_si_puo_rispondere_a_una_domanda_fuori_ordine(): void
     {
         $user = $this->createUser();
