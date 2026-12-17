@@ -33,6 +33,32 @@
   text-align: center;
 }
 
+/* Pulsanti a fine quiz: staccati tra loro, con un po' d'aria, su due righe se lo schermo e' stretto. */
+.resultActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.resultActions :global(.btn) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 22px;
+  min-width: 190px;
+}
+
+.resultNote {
+  margin: 16px auto 0;
+  max-width: 380px;
+  color: #647084;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
 .errorTitle,
 .resultTitle {
   font-size: 1.9rem;

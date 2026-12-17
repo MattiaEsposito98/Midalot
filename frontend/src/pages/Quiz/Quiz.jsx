@@ -8,6 +8,7 @@ import { formatQuizScore } from "../../utils/quizScore"
 import { API_BASE } from "../../service/api"
 import QuestionAudio from "../../components/QuestionAudio/QuestionAudio"
 import { trackEvent } from "../../utils/analytics"
+import QuestionCategory from "../Sfide/QuestionCategory"
 
 function shuffleArray(array) {
   const copy = [...array]
@@ -389,18 +390,20 @@ function Quiz() {
             <strong className={styles.scoreValue}>{formatQuizScore(result.score)}</strong>
           </div>
           <XpGain awarded={result.xpAwarded} xp={result.xp} />
-          <button className="btn btn-primary" onClick={handleBackToQuizOneShot}>
-            Torna ai Quiz One Shot
-          </button>
-          {quiz?.leaderboard_visible && (
-            <Link to={`/quiz/${id}/leaderboard`} className="btn btn-warning">
-              <i className="bi bi-trophy-fill"></i>
-              Classifica
-            </Link>
-          )}
-          <small className={styles.resultSubtitle}>
-            Domande e risposte corrette si potranno rivedere quando il quiz sarà terminato.
-          </small>
+          <div className={styles.resultActions}>
+            <button className="btn btn-primary" onClick={handleBackToQuizOneShot}>
+              Torna ai Quiz One Shot
+            </button>
+            {quiz?.leaderboard_visible && (
+              <Link to={`/quiz/${id}/leaderboard`} className="btn btn-warning">
+                <i className="bi bi-trophy-fill"></i>
+                Classifica
+              </Link>
+            )}
+          </div>
+          <p className={styles.resultNote}>
+            <i className="bi bi-lock-fill"></i> Domande e risposte corrette si potranno rivedere quando il quiz sarà terminato.
+          </p>
         </div>
       </div>
     )
@@ -460,6 +463,14 @@ function Quiz() {
               {currentQuestion.question_text}
             </h2>
           </div>
+          {/* Training da cui e' stata pescata la domanda (come nelle Sfide) */}
+          {currentQuestion.origin && (
+            <QuestionCategory
+              category={currentQuestion.origin.category}
+              subcategory={currentQuestion.origin.subcategory}
+              training={currentQuestion.origin.training}
+            />
+          )}
 
           {currentQuestion.image && (
             <div className={styles.mediaWrap}>

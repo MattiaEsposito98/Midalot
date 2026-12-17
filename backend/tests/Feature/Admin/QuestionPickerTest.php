@@ -121,6 +121,13 @@ class QuestionPickerTest extends TestCase
         $this->assertCount(4, $copy->answers);
         $this->assertSame(['Correct'], $copy->answers->where('is_correct', true)->pluck('answer_text')->all());
 
+        // si ricorda da quale Training viene, e il One Shot lo mostra sotto la domanda
+        $this->assertSame($training->id, $copy->origin_quiz_id);
+        $this->assertSame(
+            ['category' => 'Anime', 'subcategory' => null, 'training' => 'Training Anime'],
+            \App\Http\Controllers\Api\UserQuizController::playQuestion($copy)['origin']
+        );
+
         // l'originale nel Training resta com'e'
         $this->assertSame(2, $training->questions()->count());
         $this->assertCount(4, $source->fresh()->answers);
@@ -224,5 +231,27 @@ class QuestionPickerTest extends TestCase
             ->post(route('admin.quizzes.questions.picker.store', $target->id), ['question_ids' => [$altroOneShot->questions()->first()->id]])
             ->assertSessionHas('success', fn ($m) => str_contains($m, 'Aggiunte 0'));
         $this->assertSame(0, $target->questions()->count());
+    }
+
+    public function test_il_comando_ricava_l_origine_delle_domande_gia_copiate(): void
+    {
+        $target = $this->createAssignedQuiz();
+        $training = $this->createTrainingQuiz(2);
+        $source = $training->questions()->with('answers')->orderBy('id')->first();
+
+        // Copia "vecchia", fatta prima che si salvasse l'origine.
+        $old = Question::create(['quiz_id' => $target->id, 'question_text' => $source->question_text, 'time_limit_seconds' => 10]);
+        foreach ($source->answers as $a) {
+            $old->answers()->create(['answer_text' => $a->answer_text, 'is_correct' => $a->is_correct]);
+        }
+        $alone = Question::create(['quiz_id' => $target->id, 'question_text' => 'Domanda scritta a mano', 'time_limit_seconds' => 10]);
+
+        $this->artisan('app:backfill-question-origins', ['--dry-run' => true])->assertSuccessful();
+        $this->assertNull($old->fresh()->origin_quiz_id);
+
+        $this->artisan('app:backfill-question-origins')->assertSuccessful();
+        $this->assertSame($training->id, $old->fresh()->origin_quiz_id);
+        $this->assertNull($alone->fresh()->origin_quiz_id);
+        $this->assertNull(\App\Http\Controllers\Api\UserQuizController::playQuestion($alone->fresh())['origin']);
     }
 }

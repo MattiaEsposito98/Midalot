@@ -130,6 +130,8 @@ class QuestionPickerController extends Controller
 
                     $copy = Question::create([
                         'quiz_id' => $quiz->id,
+                        // Si ricorda il Training di origine (etichetta sotto la domanda del One Shot).
+                        'origin_quiz_id' => $source->quiz_id,
                         'source' => $source->source,
                         'review_status' => Question::STATUS_APPROVED,
                         'question_text' => $source->question_text,

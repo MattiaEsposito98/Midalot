@@ -147,10 +147,17 @@ class UserQuizController extends Controller
      */
     public static function playQuestion(\App\Models\Question $question): array
     {
-        $question->loadMissing('answers:id,question_id,answer_text');
+        $question->loadMissing(['answers:id,question_id,answer_text', 'originQuiz.trainingCategory', 'originQuiz.trainingSubcategory']);
+        $origin = $question->originQuiz;
 
         return [
             'id' => $question->id,
+            // Training da cui e' stata pescata ("Categoria > Sottocategoria > Training"), se noto.
+            'origin' => $origin && $origin->trainingCategory ? [
+                'category' => $origin->trainingCategory->name,
+                'subcategory' => $origin->trainingSubcategory?->name,
+                'training' => $origin->title,
+            ] : null,
             'question_text' => $question->question_text,
             'image' => $question->image_path ? asset('storage/' . $question->image_path) : null,
             'audio' => $question->resolvedAudioUrl(),

@@ -37,6 +37,7 @@ class Question extends Model
 
     protected $fillable = [
         'quiz_id',
+        'origin_quiz_id',
         'source',
         'review_status',
         'ai_note',
@@ -77,5 +78,11 @@ class Question extends Model
         }
 
         return $this->audio_path ? asset('storage/' . $this->audio_path) : null;
+    }
+
+    /** Training da cui la domanda e' stata pescata (solo copie nei One Shot / Midalario). */
+    public function originQuiz()
+    {
+        return $this->belongsTo(Quiz::class, 'origin_quiz_id');
     }
 }
