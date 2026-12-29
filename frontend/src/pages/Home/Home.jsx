@@ -10,6 +10,7 @@ import WeeklyLeaderboardBox from "../../components/WeeklyLeaderboardBox/WeeklyLe
 import UserBadge from "../../components/UserBadge/UserBadge"
 import XpBar from "../../components/XpBar/XpBar"
 import ComingSoon from "../../components/ComingSoon/ComingSoon"
+import DimoraBanner from "../../components/DimoraBanner/DimoraBanner"
 
 const PLACEHOLDER_QUIZZES = [
   { id: "p1", title: "Quiz assegnato" },
@@ -326,6 +327,8 @@ function Home() {
           <WeeklyLeaderboardBox />
         </div>
       </div>
+
+      <DimoraBanner />
 
       <div className={`container ${css.carouselSection}`}>
         <div className={css.sectionHeader}>

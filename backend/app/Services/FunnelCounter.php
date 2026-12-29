@@ -20,6 +20,10 @@ class FunnelCounter
         'training_ospite_fine' => 'Training finiti da ospite',
         'registrazione_aperta' => 'Aperture della pagina di registrazione',
         'iscrizione' => 'Iscrizioni inviate',
+        // Annuncio Dimora3D in Home (PromoController): l'origine qui vale "ospite" o "utente".
+        'dimora3d_vista' => 'Annuncio Dimora3D visto',
+        'dimora3d_click' => 'Annuncio Dimora3D cliccato',
+        'dimora3d_chiusa' => 'Annuncio Dimora3D nascosto',
     ];
 
     /** Eventi che puo' segnalare il browser (gli altri li conta solo il server). */

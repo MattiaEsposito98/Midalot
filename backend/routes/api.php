@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\MidalarioController;
 use App\Http\Controllers\Api\MinigiocoPlayController;
 use App\Http\Controllers\Api\PeriodLeaderboardController;
 use App\Http\Controllers\Api\PrizeCalendarController;
+use App\Http\Controllers\Api\PromoController;
 use App\Http\Controllers\Api\QuizPlayController;
 use App\Http\Controllers\Api\ReferralController;
 use App\Http\Controllers\Api\ResetPasswordController;
@@ -50,6 +51,12 @@ Route::post('/cookie-consent/track', [CookieConsentController::class, 'store'])
 
 // Contatori anonimi del percorso dei visitatori (solo evento + giorno + origine della visita).
 Route::post('/funnel', [FunnelController::class, 'store'])
+    ->middleware('throttle:60,1');
+
+// Annuncio di Dimora3D in Home: visto, cliccato, nascosto (anche per gli ospiti).
+Route::get('/promo/dimora3d', [PromoController::class, 'show'])
+    ->middleware('throttle:60,1');
+Route::post('/promo/dimora3d', [PromoController::class, 'store'])
     ->middleware('throttle:60,1');
 
 // Contatore anonimo delle aperture dei link di campagna (solo campagna + giorno, nessun dato personale).

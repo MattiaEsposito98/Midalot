@@ -143,6 +143,71 @@
         </div>
     </div>
 
+    <section class="admin-card mb-3">
+        <div class="admin-card-header">
+            <div>
+                <h2 class="admin-section-title">Annuncio Dimora3D in Home</h2>
+                <p class="admin-muted mb-0">Admin e utenti del team non sono contati. Chi arriva davvero su Dimora3D si vede nel suo pannello, alla voce "Midalot".</p>
+            </div>
+        </div>
+        <div class="admin-card-body">
+            <div class="table-responsive">
+                <table class="table admin-table mb-0">
+                    <thead>
+                        <tr>
+                            <th>Chi</th>
+                            <th class="text-end">Visto</th>
+                            <th class="text-end">Click</th>
+                            <th class="text-end">Click su 100 visti</th>
+                            <th class="text-end">Nascosto</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (['ospite' => 'Ospiti', 'utente' => 'Utenti collegati'] as $who => $label)
+                            @php
+                                $seen = $promo['dimora3d_vista'][$who] ?? 0;
+                                $clicks = $promo['dimora3d_click'][$who] ?? 0;
+                            @endphp
+                            <tr>
+                                <td>{{ $label }}</td>
+                                <td class="text-end">{{ $fmt($seen) }}</td>
+                                <td class="text-end fw-bold">{{ $fmt($clicks) }}</td>
+                                <td class="text-end">{{ $pct($clicks, $seen) }}</td>
+                                <td class="text-end">{{ $fmt($promo['dimora3d_chiusa'][$who] ?? 0) }}</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+
+            @if ($promoUsers->isNotEmpty())
+                <h3 class="h6 mt-4">Utenti che l'hanno cliccato o nascosto <span class="admin-muted small">(da sempre, ultimi 100)</span></h3>
+                <div class="table-responsive">
+                    <table class="table admin-table mb-0">
+                        <thead>
+                            <tr>
+                                <th>Utente</th>
+                                <th class="text-end">Click</th>
+                                <th>Ultimo click</th>
+                                <th>Nascosto il</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach ($promoUsers as $p)
+                                <tr>
+                                    <td>{{ $p->user->nickname }}</td>
+                                    <td class="text-end fw-bold">{{ $fmt($p->clicks) }}</td>
+                                    <td>{{ $p->last_clicked_at?->format('d/m/Y H:i') ?? '—' }}</td>
+                                    <td>{{ $p->closed_at?->format('d/m/Y H:i') ?? '—' }}</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @endif
+        </div>
+    </section>
+
     <section class="admin-card">
         <div class="admin-card-header">
             <div>

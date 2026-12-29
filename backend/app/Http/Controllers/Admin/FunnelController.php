@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\PromoInteraction;
 use App\Services\FunnelCounter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -59,6 +60,24 @@ class FunnelController extends Controller
         }
         krsort($daily);
 
+        // Annuncio Dimora3D: conteggi divisi tra ospiti e utenti collegati, e chi l'ha cliccato o nascosto.
+        $promo = [];
+        foreach (DB::table('funnel_counts')
+            ->whereIn('event', ['dimora3d_vista', 'dimora3d_click', 'dimora3d_chiusa'])
+            ->whereBetween('day', [$start->toDateString(), $end->toDateString()])
+            ->select('event', 'source', DB::raw('SUM(hits) as total'))
+            ->groupBy('event', 'source')
+            ->get() as $row) {
+            $promo[$row->event][$row->source] = (int) $row->total;
+        }
+
+        $promoUsers = PromoInteraction::with('user:id,nickname')
+            ->where('promo', PromoInteraction::DIMORA3D)
+            ->whereHas('user', fn ($q) => $q->humans())
+            ->orderByDesc('updated_at')
+            ->limit(100)
+            ->get();
+
         $firstDay = DB::table('funnel_counts')->min('day');
 
         return view('admin.funnel.index', [
@@ -75,6 +94,8 @@ class FunnelController extends Controller
             'verified' => $verified,
             'sources' => $sources,
             'daily' => $daily,
+            'promo' => $promo,
+            'promoUsers' => $promoUsers,
             'firstDay' => $firstDay ? Carbon::parse($firstDay) : null,
         ]);
     }

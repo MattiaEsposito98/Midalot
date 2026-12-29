@@ -8,7 +8,7 @@ const pages = {
   privacy: {
     eyebrow: "Informativa privacy",
     title: "Privacy Policy",
-    updated: "Ultimo aggiornamento: 23 novembre 2026",
+    updated: "Ultimo aggiornamento: 29 dicembre 2026",
     intro:
       "Questa informativa descrive come Midalot tratta i dati personali degli utenti che usano il sito e le modalita' di gioco Quiz One Shot, Midalario e Training.",
     sections: [
@@ -26,6 +26,7 @@ const pages = {
           "Dati di utilizzo: partecipazione a Quiz One Shot, Midalario e Training, risposte, punteggi, tempi, classifiche degli utenti registrati.",
           "Dati tecnici: indirizzo IP, user agent, log di accesso e informazioni necessarie alla sicurezza del servizio.",
           "Statistiche anonime: contiamo, in forma aggregata e per giorno, quante volte vengono aperti alcuni link di presentazione del sito (ad esempio quelli con cui presentiamo i servizi digitali alle attivita'). Per questo conteggio non salviamo indirizzo IP, cookie o altri dati che identifichino chi apre il link.",
+          "Annunci dei nostri progetti: in Home puo' comparire un annuncio di un nostro progetto (ad esempio Dimora3D). Per gli utenti registrati salviamo se lo hanno cliccato e se lo hanno nascosto; per gli ospiti contiamo solo quante volte viene visto, cliccato o nascosto, senza sapere da chi. Al sito del progetto non inviamo nome, nickname o email: riceve solo l'informazione che la visita arriva da Midalot.",
           "Gli ospiti possono usare i training pubblici: i risultati degli ospiti non vengono salvati nei progressi o nelle classifiche."
         ],
       },
@@ -54,6 +55,7 @@ const pages = {
           "Esecuzione del servizio richiesto dall'utente per account, quiz, training e profilo.",
           "Obblighi legali, quando applicabili.",
           "Legittimo interesse alla sicurezza del servizio, prevenzione abusi e tutela dell'infrastruttura.",
+          "Legittimo interesse a far conoscere i nostri progetti e a misurare l'interesse per i relativi annunci; l'utente puo' nasconderli o opporsi scrivendoci.",
           "Consenso solo per eventuali finalita' facoltative future, come newsletter o cookie non tecnici."
         ],
       },
@@ -62,6 +64,7 @@ const pages = {
         body: [
           "I dati account sono conservati finche' l'account resta attivo o finche' servono per obblighi legali o tutela dei diritti.",
           "Risultati, storico quiz e training sono conservati per fornire progressi e classifiche.",
+          "I click sugli annunci dei nostri progetti e la scelta di nasconderli sono conservati finche' esiste l'account e cancellati insieme ad esso.",
           "I log tecnici e di sicurezza sono conservati per un massimo di 12 mesi, salvo necessita' diverse legate alla sicurezza o a obblighi di legge."
         ],
       },
