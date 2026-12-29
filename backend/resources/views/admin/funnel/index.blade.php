@@ -189,7 +189,7 @@
                                 <th>Utente</th>
                                 <th class="text-end">Click</th>
                                 <th>Ultimo click</th>
-                                <th>Nascosto il</th>
+                                <th>Ultima volta nascosto</th>
                             </tr>
                         </thead>
                         <tbody>

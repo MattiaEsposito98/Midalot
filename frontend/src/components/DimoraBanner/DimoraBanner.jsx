@@ -21,10 +21,8 @@ function DimoraBanner() {
     api.get("/promo/dimora3d")
       .then((res) => {
         if (!active) return
-        if (res.data.closed) {
-          closeHere()
-          setClosed(true)
-        }
+        // Non si salva nel browser: la scadenza e' quella del server, qui ripartirebbe da oggi.
+        if (res.data.closed) setClosed(true)
         setChecked(true)
       })
       .catch((err) => logError(err))

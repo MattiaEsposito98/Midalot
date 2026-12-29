@@ -16,7 +16,10 @@ use Illuminate\Http\Request;
  */
 class PromoController extends Controller
 {
-    /** L'utente collegato ha gia' nascosto l'annuncio? (agli ospiti ci pensa il browser) */
+    /** Dopo "Nascondi" l'annuncio torna passati questi giorni (stesso valore in DimoraBanner/promo.js). */
+    public const HIDDEN_DAYS = 7;
+
+    /** L'utente collegato ha nascosto l'annuncio negli ultimi giorni? (agli ospiti ci pensa il browser) */
     public function show(Request $request)
     {
         $user = $this->currentUser($request);
@@ -24,7 +27,7 @@ class PromoController extends Controller
         return response()->json([
             'closed' => $user !== null && PromoInteraction::where('user_id', $user->id)
                 ->where('promo', PromoInteraction::DIMORA3D)
-                ->whereNotNull('closed_at')
+                ->where('closed_at', '>', now()->subDays(self::HIDDEN_DAYS))
                 ->exists(),
         ]);
     }
@@ -41,7 +44,8 @@ class PromoController extends Controller
 
             if ($event === 'click') {
                 $row->increment('clicks', 1, ['last_clicked_at' => now()]);
-            } elseif (! $row->closed_at) {
+            } else {
+                // Sempre l'ultima chiusura: se lo nasconde di nuovo i giorni ripartono.
                 $row->update(['closed_at' => now()]);
             }
         }

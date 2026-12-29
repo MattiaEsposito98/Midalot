@@ -62,6 +62,22 @@ class PromoTest extends TestCase
         $this->loginAs(User::factory()->create())->getJson(self::URL)->assertExactJson(['closed' => false]);
     }
 
+    public function test_dopo_sette_giorni_l_annuncio_ricompare_e_si_puo_nascondere_di_nuovo(): void
+    {
+        $this->loginAs(User::factory()->create());
+        $this->postJson(self::URL, ['event' => 'chiusa'])->assertNoContent();
+
+        $this->travel(6)->days();
+        $this->getJson(self::URL)->assertExactJson(['closed' => true]);
+
+        $this->travel(2)->days();
+        $this->getJson(self::URL)->assertExactJson(['closed' => false]);
+
+        $this->postJson(self::URL, ['event' => 'chiusa'])->assertNoContent();
+        $this->getJson(self::URL)->assertExactJson(['closed' => true]);
+        $this->assertSame(1, PromoInteraction::count());
+    }
+
     public function test_admin_e_team_non_si_contano_ma_possono_nasconderlo(): void
     {
         config(['campaigns.excluded_nicknames' => ['collega']]);

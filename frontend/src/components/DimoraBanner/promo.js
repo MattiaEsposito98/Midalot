@@ -10,9 +10,21 @@ export const DIMORA_URL =
 const CLOSED_KEY = "dimora3dBannerClosed"
 const SEEN_KEY = "midalot_dimora3d_vista"
 
+// Dopo "Nascondi" l'annuncio torna passati questi giorni (stesso valore in PromoController).
+const HIDDEN_MS = 7 * 24 * 60 * 60 * 1000
+
 export function isClosedHere() {
   try {
-    return localStorage.getItem(CLOSED_KEY) === "1"
+    const saved = localStorage.getItem(CLOSED_KEY)
+    if (!saved) return false
+
+    // Prima versione (29/12/2026): "1", senza data. I giorni partono da adesso.
+    if (saved === "1") {
+      closeHere()
+      return true
+    }
+
+    return Date.now() - Number(saved) < HIDDEN_MS
   } catch {
     return false
   }
@@ -20,7 +32,7 @@ export function isClosedHere() {
 
 export function closeHere() {
   try {
-    localStorage.setItem(CLOSED_KEY, "1")
+    localStorage.setItem(CLOSED_KEY, String(Date.now()))
   } catch {
     // Memoria del browser non disponibile: resta chiuso fino al ricaricamento.
   }
