@@ -70,7 +70,7 @@ export default function AvatarNews() {
       : `Hai sbloccato ${items.length} nuovi oggetti!`
 
   return (
-    <div className={css.backdrop} role="dialog" aria-modal="true" aria-labelledby="avatar-news-title">
+    <div className={`${css.backdrop} hide-while-playing`} role="dialog" aria-modal="true" aria-labelledby="avatar-news-title">
       <div className={css.box}>
         <div className={css.gift}>
           <i className={`bi ${prizes.length ? "bi-trophy-fill" : achievements.length ? "bi-award-fill" : "bi-gift-fill"}`}></i>

@@ -7,9 +7,23 @@ import { formatQuizScore } from "../../utils/quizScore"
 import QuestionAudio from "../../components/QuestionAudio/QuestionAudio"
 import XpGain from "../../components/XpGain/XpGain"
 import useFocusTracking from "./useFocusTracking"
+import PlayExit from "../../components/PlayExit/PlayExit"
+import { usePlayMode, hasShortAnswers } from "../../hooks/usePlayMode"
 
 const POLL_INTERVAL_MS = 2000
 const TICK_INTERVAL_MS = 250
+
+// Rete lenta: finche' una richiesta e' in viaggio non se ne accodano altre, che arriverebbero
+// tutte insieme allo sblocco. Oltre questo tempo si riprova comunque.
+const STALLED_REQUEST_MS = 4000
+const REQUEST_TIMEOUT_MS = 8000
+// Da quanto non arriva una risposta prima di avvisare il giocatore.
+const SLOW_WARNING_MS = 3500
+// Una risposta cosi' lenta non dice che ore sono sul server: l'orologio resta quello di prima.
+const MAX_CLOCK_RTT_MS = 1500
+// Il server accetta ancora una risposta per 1,5 s dopo la scadenza (LATE_GRACE_MS): poco prima
+// i pulsanti si chiudono, cosi' il tocco non viene rifiutato ne' finisce sulla domanda dopo.
+const ANSWER_CLOSE_MS = 900
 
 function shuffleArray(array) {
   const copy = [...array]
@@ -79,7 +93,8 @@ function MidalarioRoom() {
   const [error, setError] = useState("")
   const [joining, setJoining] = useState(false)
   const [selectedAnswerId, setSelectedAnswerId] = useState(null)
-  const [submitting, setSubmitting] = useState(false)
+  // Domanda la cui risposta e' in viaggio: se la rete e' bloccata, la domanda dopo resta giocabile.
+  const [submittingId, setSubmittingId] = useState(null)
   const [answeredQuestionId, setAnsweredQuestionId] = useState(null)
   const [answerError, setAnswerError] = useState("")
   const [, forceTick] = useState(0)
@@ -89,16 +104,36 @@ function MidalarioRoom() {
   // Serve a far scorrere il "3, 2, 1" fluido tra un sondaggio e l'altro.
   const partenzaRef = useRef(null)
   const ultimoBipRef = useRef(null)
+  const richiesteRef = useRef({ ultima: 0, applicata: 0, inViaggioDa: null })
+  const orologioPresoRef = useRef(false)
+  const ultimaRispostaRef = useRef(null)
+  const openQuestionRef = useRef(null)
 
-  async function fetchStatus() {
+  async function fetchStatus({ subito = false } = {}) {
+    const richieste = richiesteRef.current
+    const inviataAlle = Date.now()
+
+    if (!subito && richieste.inViaggioDa !== null && inviataAlle - richieste.inViaggioDa < STALLED_REQUEST_MS) return
+
+    const numero = ++richieste.ultima
+    richieste.inViaggioDa = inviataAlle
+
     try {
-      const inviataAlle = Date.now()
-      const res = await api.get(`/midalario/quizzes/${id}/status`)
+      const res = await api.get(`/midalario/quizzes/${id}/status`, { timeout: REQUEST_TIMEOUT_MS })
       const ricevutaAlle = Date.now()
+
+      // Risposta vecchia arrivata dopo una piu' nuova: riporterebbe indietro la domanda.
+      if (numero < richieste.applicata) return
+      richieste.applicata = numero
+      ultimaRispostaRef.current = ricevutaAlle
+
       // server_time e' stato scritto a meta' strada fra invio e ricezione:
       // confrontarlo con l'istante di ricezione lascerebbe l'orologio indietro
       // della latenza, e il timer mostrerebbe tempo che sul server non c'e' piu'.
-      serverOffsetRef.current = new Date(res.data.server_time).getTime() - (inviataAlle + ricevutaAlle) / 2
+      if (!orologioPresoRef.current || ricevutaAlle - inviataAlle <= MAX_CLOCK_RTT_MS) {
+        orologioPresoRef.current = true
+        serverOffsetRef.current = new Date(res.data.server_time).getTime() - (inviataAlle + ricevutaAlle) / 2
+      }
 
       // Il server dice quanto manca al via: lo si fissa su un istante locale,
       // cosi' il conto alla rovescia scorre anche tra un sondaggio e l'altro.
@@ -114,6 +149,7 @@ function MidalarioRoom() {
       logError(err)
       setError("Errore di connessione")
     } finally {
+      if (numero === richieste.ultima) richieste.inViaggioDa = null
       setLoading(false)
     }
   }
@@ -123,10 +159,28 @@ function MidalarioRoom() {
 
   useEffect(() => {
     fetchStatus()
-    const interval = setInterval(fetchStatus, POLL_INTERVAL_MS)
+    const interval = setInterval(() => fetchStatus(), POLL_INTERVAL_MS)
     return () => clearInterval(interval)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id])
+
+  // La domanda dopo si chiede appena scade quella aperta (o appena finisce il "3, 2, 1"),
+  // senza aspettare il giro dei 2 secondi: erano secondi persi su una domanda da 10. I
+  // millisecondi a caso evitano che tutti i giocatori chiamino il server nello stesso istante.
+  useEffect(() => {
+    if (status?.status !== "running" || !status.joined || status.completed) return undefined
+
+    let manca = null
+    if (status.question) manca = new Date(status.question.ends_at).getTime() - correctedNow()
+    else if (typeof status.starting_in_ms === "number") manca = status.starting_in_ms
+    if (manca === null) return undefined
+
+    const timer = setTimeout(() => fetchStatus({ subito: true }), Math.max(250, manca + 60 + Math.random() * 150))
+    return () => clearTimeout(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status])
+
+  const tooSoon = usePlayMode(status?.status === "running" && !status.completed ? status.question?.id : null)
 
   useEffect(() => {
     const interval = setInterval(() => forceTick((t) => t + 1), TICK_INTERVAL_MS)
@@ -134,6 +188,7 @@ function MidalarioRoom() {
   }, [])
 
   useEffect(() => {
+    openQuestionRef.current = status?.question?.id ?? null
     setSelectedAnswerId(null)
     setAnswerError("")
   }, [status?.question?.id])
@@ -179,7 +234,7 @@ function MidalarioRoom() {
     setError("")
     try {
       await api.post(`/midalario/quizzes/${id}/join`)
-      await fetchStatus()
+      await fetchStatus({ subito: true })
     } catch (err) {
       logError(err)
       setError(err.response?.data?.message || "Errore durante l'iscrizione")
@@ -191,9 +246,9 @@ function MidalarioRoom() {
   async function handleAnswer(answerId) {
     const question = status?.question
 
-    if (!question || submitting || answeredQuestionId === question.id) return
+    if (!question || submittingId === question.id || answeredQuestionId === question.id || tooSoon()) return
 
-    setSubmitting(true)
+    setSubmittingId(question.id)
     setSelectedAnswerId(answerId)
     setAnswerError("")
 
@@ -211,12 +266,12 @@ function MidalarioRoom() {
       // puo' riprovare.
       if (err.response?.status === 403 && /già risposto/i.test(err.response?.data?.message || "")) {
         setAnsweredQuestionId(question.id)
-      } else {
+      } else if (openQuestionRef.current === question.id) {
         setSelectedAnswerId(null)
         setAnswerError(err.response?.data?.message || "Risposta non inviata, controlla la connessione")
       }
     } finally {
-      setSubmitting(false)
+      setSubmittingId((current) => (current === question.id ? null : current))
     }
   }
 
@@ -432,11 +487,14 @@ function MidalarioRoom() {
   const remainingSeconds = getRemainingSeconds()
   const remainingPercent = getRemainingPercent()
   const progressPercent = ((question.index + 1) / totalQuestions) * 100
+  const tempoScaduto = correctedNow() > new Date(question.ends_at).getTime() + ANSWER_CLOSE_MS
+  const reteLenta = ultimaRispostaRef.current !== null && Date.now() - ultimaRispostaRef.current > SLOW_WARNING_MS
 
   return (
     <div className={styles.page}>
       <div className="container">
         <div className={styles.topBar}>
+          <PlayExit to="/midalario" />
           <div>
             <h1 className={styles.quizTitle}>{quiz.title}</h1>
             <p className={styles.quizSubtitle}>
@@ -449,6 +507,13 @@ function MidalarioRoom() {
             <strong className={styles.timerValue}>{formatSeconds(remainingSeconds)}</strong>
           </div>
         </div>
+
+        {/* Sopra la pagina, senza spostare i pulsanti sotto il dito. */}
+        {reteLenta && (
+          <div className={styles.slowNetwork} role="status">
+            <i className="bi bi-wifi-off"></i> Connessione lenta: sto riprovando...
+          </div>
+        )}
 
         <div className={styles.progressWrap}>
           <div className={styles.progressLabelRow}>
@@ -508,14 +573,14 @@ function MidalarioRoom() {
               </p>
             </div>
           ) : (
-            <div className={styles.answersGrid}>
+            <div className={styles.answersGrid} data-short={hasShortAnswers(shuffledAnswers)}>
               {shuffledAnswers.map((answer, index) => (
                 <button
                   key={answer.id}
                   type="button"
                   className={`${styles.answerBtn} ${selectedAnswerId === answer.id ? styles.answerSelected : ""}`}
                   onClick={() => handleAnswer(answer.id)}
-                  disabled={submitting || !!selectedAnswerId}
+                  disabled={submittingId === question.id || !!selectedAnswerId || tempoScaduto}
                 >
                   <span className={styles.answerIndex}>{String.fromCharCode(65 + index)}</span>
                   <span className={styles.answerText}>{answer.answer_text}</span>

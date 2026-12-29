@@ -319,46 +319,144 @@
 }
 
 @media (max-width: 767px) {
+  /* I tasti si dividono tutta la larghezza: piu' grandi e mai oltre il bordo. */
+  .keyboardRow {
+    width: 100%;
+    gap: 4px;
+  }
+
   .keyBtn {
-    min-width: 28px;
-    height: 38px;
-    padding: 0 4px;
-    font-size: 0.85rem;
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: 40px;
+    height: 44px;
+    padding: 0;
+    font-size: 0.95rem;
   }
 
   .keyBtnWide {
-    min-width: 110px;
+    flex: 0 0 auto;
+    min-width: 130px;
+    max-width: none;
   }
 }
 
-@media (max-width: 991px) {
-  .topBar {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .timerCard {
-    width: 100%;
-  }
-}
-
-@media (max-width: 767px) {
+/*
+ * Telefono (anche in orizzontale): domanda e risposte devono stare in una schermata, senza
+ * scorrere avanti e indietro mentre corre il tempo. In alto una riga sola con numero della
+ * domanda e tempo; titolo e avanzamento, gia' detti da "Domanda X di Y", non si mostrano.
+ * Il menu lo nasconde index.css (body.play-mode).
+ */
+@media (max-width: 767px), (max-height: 500px) {
   .page {
-    padding: 20px 0 36px;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: 0 0 16px;
+  }
+
+  .topBar {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+    margin: 0 -12px 10px;
+    padding: 6px 12px;
+    background: #ffc107;
+    border-bottom: 2px solid #182033;
   }
 
   .quizTitle {
-    font-size: 1.55rem;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .quizSubtitle {
+    margin: 0;
+    color: #182033;
+    font-weight: 900;
+  }
+
+  .timerCard {
+    width: auto;
+    min-width: 72px;
+    margin-left: auto;
+    padding: 2px 12px;
+    border: 2px solid #182033;
+    box-shadow: none;
+  }
+
+  .timerLabel,
+  .progressWrap {
+    display: none;
+  }
+
+  .timerValue {
+    font-size: 1.3rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .questionCard {
+    padding: 12px;
+    box-shadow: none;
+  }
+
+  .timeBarWrap {
+    margin-bottom: 10px;
+  }
+
+  .timeBar {
+    height: 8px;
+  }
+
+  .feedback {
+    margin-bottom: 10px;
+    padding: 8px 10px;
+  }
+
+  .cipherWrap {
+    margin-bottom: 12px;
+  }
+
+  .cipherLabel {
+    margin-bottom: 6px;
   }
 
   .cipherWord {
-    font-size: 1.8rem;
-    letter-spacing: 6px;
-    padding: 10px 16px;
+    max-width: 100%;
+    font-size: 1.7rem;
+    letter-spacing: 5px;
+    padding: 6px 12px;
+    overflow-wrap: anywhere;
   }
 
   .answerForm {
-    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+
+  .answerInput {
+    min-width: 0;
+    padding: 8px 10px;
+    font-size: 1.2rem;
+    letter-spacing: 3px;
+  }
+
+  .submitBtn {
+    min-width: 0;
+  }
+
+  .attemptsInfo {
+    margin: 0;
+  }
+
+  .keyboardWrap {
+    margin-top: 12px;
   }
 }
 

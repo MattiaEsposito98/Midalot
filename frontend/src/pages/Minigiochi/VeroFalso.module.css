@@ -102,8 +102,18 @@
 }
 
 @media (max-width: 575px) {
+  .instructions {
+    margin-bottom: 10px;
+  }
+
+  .affermazione {
+    padding: 14px 12px;
+    margin-bottom: 12px;
+    font-size: 1.12rem;
+  }
+
   .choices {
-    grid-template-columns: 1fr;
+    gap: 10px;
   }
 
   .choiceBtn {

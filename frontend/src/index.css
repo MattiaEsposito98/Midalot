@@ -178,3 +178,46 @@ h6 {
     padding: 20px;
   }
 }
+
+/*
+ * Partita in corso (hooks/usePlayMode.js). Gli avvisi non coprono mai una domanda a tempo;
+ * sul telefono sparisce anche il menu: lo spazio serve a vedere domanda e risposte insieme.
+ */
+.play-exit {
+  display: none;
+}
+
+body.play-mode .hide-while-playing {
+  display: none;
+}
+
+@media (max-width: 767px), (max-height: 500px) {
+  body.play-mode nav.navbar,
+  body.play-mode footer {
+    display: none;
+  }
+
+  body.play-mode main {
+    width: 100%;
+    padding: 0 !important;
+  }
+
+  body.play-mode main .container {
+    width: 100%;
+    max-width: none;
+  }
+
+  .play-exit {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    width: 40px;
+    height: 40px;
+    margin: -4px 0 -4px -8px;
+    border: 0;
+    background: transparent;
+    color: var(--midalot-ink);
+    font-size: 1.15rem;
+  }
+}

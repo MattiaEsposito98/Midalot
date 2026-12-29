@@ -187,6 +187,21 @@
   color: #ff6b57;
 }
 
+.slowNetwork {
+  position: fixed;
+  left: 50%;
+  bottom: 14px;
+  z-index: 20;
+  transform: translateX(-50%);
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: #182033;
+  color: #ffffff;
+  font-size: 0.9rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
 .progressWrap {
   background: #ffffff;
   border-radius: 8px;
@@ -296,10 +311,14 @@
   transition: all 0.18s ease;
 }
 
-.answerBtn:hover {
-  transform: translateY(-2px);
-  background: #fff9dc;
-  border-color: #ffc107;
+/* Solo col mouse: sul telefono il colore resterebbe acceso sulla stessa posizione anche nella
+   domanda dopo, come se fosse gia' stata scelta. */
+@media (hover: hover) {
+  .answerBtn:hover {
+    transform: translateY(-2px);
+    background: #fff9dc;
+    border-color: #ffc107;
+  }
 }
 
 .answerBtn:disabled {
@@ -358,31 +377,146 @@
   .answersGrid {
     grid-template-columns: 1fr;
   }
-
-  .topBar {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .timerCard {
-    width: 100%;
-  }
 }
 
-@media (max-width: 767px) {
+/*
+ * Telefono (anche in orizzontale): domanda e risposte devono stare in una schermata, senza
+ * scorrere avanti e indietro mentre corre il tempo. In alto una riga sola con numero della
+ * domanda e tempo; titolo e avanzamento, gia' detti da "Domanda X di Y", non si mostrano.
+ * Il menu lo nasconde index.css (body.play-mode).
+ */
+@media (max-width: 767px), (max-height: 500px) {
   .page {
-    padding: 20px 0 36px;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: 0 0 16px;
+  }
+
+  .topBar {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+    margin: 0 -12px 10px;
+    padding: 6px 12px;
+    background: #ffc107;
+    border-bottom: 2px solid #182033;
   }
 
   .quizTitle {
-    font-size: 1.55rem;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
-  .questionText {
+  .quizSubtitle {
+    margin: 0;
+    color: #182033;
+    font-weight: 900;
+  }
+
+  .timerCard {
+    width: auto;
+    min-width: 72px;
+    margin-left: auto;
+    padding: 2px 12px;
+    border: 2px solid #182033;
+    box-shadow: none;
+  }
+
+  .timerLabel,
+  .progressWrap {
+    display: none;
+  }
+
+  .timerValue {
     font-size: 1.3rem;
+    font-variant-numeric: tabular-nums;
   }
 
   .questionCard {
-    padding: 18px;
+    padding: 12px;
+    box-shadow: none;
+  }
+
+  .timeBarWrap {
+    margin-bottom: 10px;
+  }
+
+  .timeBar {
+    height: 8px;
+  }
+
+  .questionHeader {
+    margin-bottom: 10px;
+  }
+
+  .questionText {
+    font-size: 1.12rem;
+    line-height: 1.25;
+  }
+
+  .mediaWrap {
+    margin-bottom: 10px;
+  }
+
+  /* Altezza fissa: le risposte non saltano piu' in basso quando l'immagine finisce di caricarsi. */
+  .image {
+    height: 22vh;
+    height: 22dvh;
+    min-height: 110px;
+    max-height: 200px;
+  }
+
+  .video {
+    max-height: 32vh;
+  }
+
+  .answersGrid {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .answersGrid[data-short="true"] {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .answerBtn {
+    gap: 10px;
+    min-height: 48px;
+    padding: 7px 10px;
+  }
+
+  .answerIndex {
+    width: 28px;
+    height: 28px;
+    min-width: 28px;
+    font-size: 0.9rem;
+  }
+
+  .answerText {
+    font-size: 0.95rem;
+    font-weight: 700;
+    line-height: 1.25;
+  }
+
+  .waitingBox {
+    padding: 22px 14px;
+  }
+}
+
+/* Telefono in orizzontale: c'e' larghezza ma poca altezza. */
+@media (max-height: 500px) and (min-width: 560px) {
+  .image {
+    min-height: 0;
+  }
+
+  .answersGrid {
+    grid-template-columns: 1fr 1fr;
   }
 }

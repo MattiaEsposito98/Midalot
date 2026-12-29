@@ -8,6 +8,8 @@ import { notifyChallengesChanged } from "../../hooks/useChallengeCount"
 import QuestionCategory from "./QuestionCategory"
 import { ensureGuestKey } from "../../utils/guestChallenge"
 import { trackEvent } from "../../utils/analytics"
+import PlayExit from "../../components/PlayExit/PlayExit"
+import { usePlayMode, hasShortAnswers } from "../../hooks/usePlayMode"
 
 // Reti mobili instabili: si riprova qualche volta prima di dare errore. Se la
 // prima richiesta era in realta' arrivata, il "gia' risposto" conta come successo.
@@ -57,6 +59,8 @@ function SfidaPlay({ guestToken, onGuestFinished }) {
   const indexRef = useRef(0)
 
   const currentQuestion = useMemo(() => questions[currentIndex] || null, [questions, currentIndex])
+
+  const tooSoon = usePlayMode(!loading && !error && !finishing ? currentQuestion?.id : null)
 
   useEffect(() => {
     questionsRef.current = questions
@@ -231,6 +235,7 @@ function SfidaPlay({ guestToken, onGuestFinished }) {
     <div className={styles.page}>
       <div className="container">
         <div className={styles.topBar}>
+          <PlayExit to={guestToken ? "/" : "/sfide"} />
           <div>
             <h1 className={styles.quizTitle}>Sfida</h1>
             <p className={styles.quizSubtitle}>
@@ -292,13 +297,13 @@ function SfidaPlay({ guestToken, onGuestFinished }) {
             </div>
           )}
 
-          <div className={styles.answersGrid}>
+          <div className={styles.answersGrid} data-short={hasShortAnswers(currentQuestion.answers)}>
             {currentQuestion.answers.map((answer, index) => (
               <button
                 key={answer.id}
                 type="button"
                 className={`${styles.answerBtn} ${selectedAnswerId === answer.id ? styles.answerSelected : ""}`}
-                onClick={() => handleAnswer(answer.id)}
+                onClick={() => !tooSoon() && handleAnswer(answer.id)}
                 disabled={!!selectedAnswerId}
               >
                 <span className={styles.answerIndex}>{String.fromCharCode(65 + index)}</span>

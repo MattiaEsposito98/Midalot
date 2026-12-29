@@ -4,8 +4,13 @@ import { Link, useParams } from "react-router-dom"
 import styles from "./TastieraRotta.module.css"
 import { formatQuizScore } from "../../utils/quizScore"
 import { useMinigiocoAttempt } from "../../hooks/useMinigiocoAttempt"
+import PlayExit from "../../components/PlayExit/PlayExit"
+import { usePlayMode } from "../../hooks/usePlayMode"
 
 const KEYBOARD_ROWS = ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"]
+
+// Sul telefono si scrive con la tastiera del gioco: quella di sistema le finiva sopra.
+const touchKeyboard = window.matchMedia("(pointer: coarse)").matches
 
 function TastieraRotta() {
   const { id } = useParams()
@@ -24,6 +29,8 @@ function TastieraRotta() {
     submitAnswer,
     handleBackToMinigiochi,
   } = useMinigiocoAttempt(id, { retryOnWrong: true })
+
+  usePlayMode(!loading && !error && !result && minigioco ? currentRound?.id : null)
 
   const [inputValue, setInputValue] = useState("")
   const [tentativiFalliti, setTentativiFalliti] = useState(0)
@@ -142,6 +149,7 @@ function TastieraRotta() {
     <div className={styles.page}>
       <div className="container">
         <div className={styles.topBar}>
+          <PlayExit to="/minigiochi" />
           <div>
             <h1 className={styles.quizTitle}>{minigioco.title}</h1>
             <p className={styles.quizSubtitle}>
@@ -203,6 +211,7 @@ function TastieraRotta() {
               onChange={(e) => setInputValue(e.target.value.toUpperCase())}
               disabled={submitting || roundLocked}
               autoComplete="off"
+              inputMode={touchKeyboard ? "none" : "text"}
               autoFocus
             />
             <button

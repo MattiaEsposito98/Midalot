@@ -696,3 +696,10 @@
     gap: 8px;
   }
 }
+
+/* Dito, non mouse: pulsanti "Prova" e "Compra" piu' alti. */
+@media (max-width: 767px) {
+  .smallBtn {
+    min-height: 38px;
+  }
+}

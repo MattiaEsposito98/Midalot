@@ -8,6 +8,8 @@ import { formatQuizScore } from "../../utils/quizScore"
 import { API_BASE } from "../../service/api"
 import QuestionAudio from "../../components/QuestionAudio/QuestionAudio"
 import { trackEvent } from "../../utils/analytics"
+import PlayExit from "../../components/PlayExit/PlayExit"
+import { usePlayMode, hasShortAnswers } from "../../hooks/usePlayMode"
 
 function shuffleArray(array) {
   const copy = [...array]
@@ -61,6 +63,8 @@ function TrainingPlay() {
     if (!currentQuestion?.answers) return []
     return shuffleArray(currentQuestion.answers)
   }, [currentQuestion?.answers])
+
+  const tooSoon = usePlayMode(!loading && !error && !result ? currentQuestion?.id : null)
 
   function setSubmittingSafe(value) {
     submittingRef.current = value
@@ -420,10 +424,11 @@ function TrainingPlay() {
     <div className={styles.page}>
       <div className="container">
         <div className={styles.topBar}>
+          <PlayExit to={`/training/${quiz.category.slug}`} />
           <div>
             <h1 className={styles.quizTitle}>{quiz.title}</h1>
             <p className={styles.quizSubtitle}>
-              Training / {quiz.category.name} / Domanda {currentIndex + 1} di {quiz.total_questions}
+              <span className={styles.quizPath}>Training / {quiz.category.name} / </span>Domanda {currentIndex + 1} di {quiz.total_questions}
             </p>
           </div>
 
@@ -489,13 +494,13 @@ function TrainingPlay() {
             </div>
           )}
 
-          <div className={styles.answersGrid}>
+          <div className={styles.answersGrid} data-short={hasShortAnswers(shuffledAnswers)}>
             {shuffledAnswers.map((answer, index) => (
               <button
                 key={answer.id}
                 type="button"
                 className={`${styles.answerBtn} ${getAnswerClassName(answer.id)}`}
-                onClick={() => handleAnswer(answer.id)}
+                onClick={() => !tooSoon() && handleAnswer(answer.id)}
                 disabled={submitting || !!selectedAnswerId || questionLocked}
               >
                 <span className={styles.answerIndex}>{String.fromCharCode(65 + index)}</span>

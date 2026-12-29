@@ -9,6 +9,8 @@ import QuestionCategory from "./QuestionCategory"
 import styles from "./Sfide.module.css"
 import UserAvatar from "../../components/UserAvatar/UserAvatar"
 import UserTitle from "../../components/UserAvatar/UserTitle"
+import PlayExit from "../../components/PlayExit/PlayExit"
+import { usePlayMode, hasShortAnswers } from "../../hooks/usePlayMode"
 
 const POLL_MS = 1000
 const TICK_MS = 200
@@ -70,6 +72,7 @@ function SfidaLive() {
   }, [fetchState])
 
   const phase = state?.phase
+  const tooSoon = usePlayMode(!error && phase === "question" ? state.question?.id : null)
 
   useEffect(() => {
     if (phase === "finished" || phase === "closed" || phase === "converted") {
@@ -316,6 +319,7 @@ function SfidaLive() {
       <div className={quizStyles.page}>
         <div className="container">
           <div className={quizStyles.topBar}>
+            <PlayExit to="/sfide" />
             <div>
               <h1 className={quizStyles.quizTitle}>Sfida live{opponentsLabel ? ` vs ${opponentsLabel}` : ""}</h1>
               <p className={quizStyles.quizSubtitle}>
@@ -381,13 +385,13 @@ function SfidaLive() {
               <div className="alert alert-warning py-2">{answerError.message}</div>
             )}
 
-            <div className={quizStyles.answersGrid}>
+            <div className={quizStyles.answersGrid} data-short={hasShortAnswers(q.answers)}>
               {q.answers.map((a, index) => (
                 <button
                   key={a.id}
                   type="button"
                   className={`${quizStyles.answerBtn} ${myAnswerId === a.id ? quizStyles.answerSelected : ""}`}
-                  onClick={() => answer(q, a.id)}
+                  onClick={() => !tooSoon() && answer(q, a.id)}
                   disabled={answered}
                 >
                   <span className={quizStyles.answerIndex}>{String.fromCharCode(65 + index)}</span>

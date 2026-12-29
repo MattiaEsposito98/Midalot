@@ -9,6 +9,8 @@ import { API_BASE } from "../../service/api"
 import QuestionAudio from "../../components/QuestionAudio/QuestionAudio"
 import { trackEvent } from "../../utils/analytics"
 import QuestionCategory from "../Sfide/QuestionCategory"
+import PlayExit from "../../components/PlayExit/PlayExit"
+import { usePlayMode, hasShortAnswers } from "../../hooks/usePlayMode"
 
 // Quanto resta visibile il verde/rosso sulla risposta scelta (deve stare
 // sotto i 250ms + CORRECT_FEEDBACK_PAUSE_MS che il server compensa).
@@ -59,6 +61,8 @@ function Quiz() {
     if (!currentQuestion?.answers) return []
     return shuffleArray(currentQuestion.answers)
   }, [currentQuestion?.answers])
+
+  const tooSoon = usePlayMode(!loading && !error && !result ? currentQuestion?.id : null)
 
   function setSubmittingSafe(value) {
     submittingRef.current = value
@@ -456,6 +460,7 @@ function Quiz() {
     <div className={styles.page}>
       <div className="container">
         <div className={styles.topBar}>
+          <PlayExit to="/quiz-one-shot" />
           <div>
             <h1 className={styles.quizTitle}>{quiz.title}</h1>
             <p className={styles.quizSubtitle}>
@@ -537,7 +542,7 @@ function Quiz() {
             </div>
           )}
 
-          <div className={styles.answersGrid}>
+          <div className={styles.answersGrid} data-short={hasShortAnswers(shuffledAnswers)}>
             {shuffledAnswers.map((answer, index) => (
               <button
                 key={answer.id}
@@ -551,7 +556,7 @@ function Quiz() {
                         : styles.answerSelected
                     : ""
                 }`}
-                onClick={() => handleAnswer(answer.id)}
+                onClick={() => !tooSoon() && handleAnswer(answer.id)}
                 disabled={submitting || !!selectedAnswerId || questionLocked}
               >
                 <span className={styles.answerIndex}>

@@ -15,6 +15,8 @@ return [
     'allowed_origins_patterns' => [],
     'allowed_headers' => ['*'],
     'exposed_headers' => [],
-    'max_age' => 0,
+    // Il browser ricorda il permesso per 2 ore (massimo di Chrome): con 0 ogni chiamata ne faceva
+    // due, e dal telefono ogni risposta del Midalario partiva con un giro di rete in piu'.
+    'max_age' => 7200,
     'supports_credentials' => false,
 ];

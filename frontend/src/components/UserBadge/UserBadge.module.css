@@ -75,3 +75,19 @@
   visibility: visible;
   transform: translateX(-50%) translateY(0);
 }
+
+/* Sul telefono l'etichetta nascosta, vicino al bordo, allargava tutta la pagina. */
+@media (max-width: 767px) {
+  .tooltip {
+    display: none;
+    max-width: 150px;
+  }
+
+  .badge:hover .tooltip,
+  .badge:focus-visible .tooltip,
+  .badge:focus .tooltip {
+    display: block;
+    opacity: 1;
+    visibility: visible;
+  }
+}

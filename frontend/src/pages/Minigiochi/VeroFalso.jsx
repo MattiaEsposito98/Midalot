@@ -5,6 +5,8 @@ import shared from "./TastieraRotta.module.css"
 import styles from "./VeroFalso.module.css"
 import { formatQuizScore } from "../../utils/quizScore"
 import { useMinigiocoAttempt } from "../../hooks/useMinigiocoAttempt"
+import PlayExit from "../../components/PlayExit/PlayExit"
+import { usePlayMode } from "../../hooks/usePlayMode"
 
 /**
  * Con una spiegazione da leggere il round resta visibile piu' a lungo prima
@@ -35,6 +37,8 @@ function VeroFalso() {
     handleBackToMinigiochi,
   } = useMinigiocoAttempt(id, { retryOnWrong: false, getAdvanceDelayMs: advanceDelayFor })
 
+  const tooSoon = usePlayMode(!loading && !error && !result && minigioco ? currentRound?.id : null)
+
   const [selected, setSelected] = useState(null)
   const [seenRoundId, setSeenRoundId] = useState(currentRound?.id)
 
@@ -44,7 +48,7 @@ function VeroFalso() {
   }
 
   async function handleSelect(value) {
-    if (submitting || roundLocked) return
+    if (submitting || roundLocked || tooSoon()) return
     setSelected(value)
     await submitAnswer(value)
   }
@@ -123,6 +127,7 @@ function VeroFalso() {
     <div className={shared.page}>
       <div className="container">
         <div className={shared.topBar}>
+          <PlayExit to="/minigiochi" />
           <div>
             <h1 className={shared.quizTitle}>{minigioco.title}</h1>
             <p className={shared.quizSubtitle}>

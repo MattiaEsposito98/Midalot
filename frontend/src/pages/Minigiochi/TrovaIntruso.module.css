@@ -90,7 +90,30 @@
 }
 
 @media (max-width: 575px) {
+  .instructions {
+    margin-bottom: 10px;
+  }
+
+  .grid {
+    gap: 8px;
+  }
+
   .tile {
-    padding: 12px 8px;
+    justify-content: center;
+    gap: 6px;
+    min-height: 60px;
+    padding: 8px;
+  }
+
+  .tileImage {
+    aspect-ratio: auto;
+    height: 20vh;
+    height: 20dvh;
+    min-height: 96px;
+  }
+
+  .tileLabel {
+    font-size: 0.95rem;
+    line-height: 1.25;
   }
 }

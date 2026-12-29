@@ -8,6 +8,8 @@ import shared from "./TastieraRotta.module.css"
 import styles from "./SaltoTemporale.module.css"
 import { formatQuizScore } from "../../utils/quizScore"
 import { useMinigiocoAttempt } from "../../hooks/useMinigiocoAttempt"
+import PlayExit from "../../components/PlayExit/PlayExit"
+import { usePlayMode } from "../../hooks/usePlayMode"
 
 function SortableItem({ item, index, disabled }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
@@ -61,6 +63,8 @@ function SaltoTemporale() {
     handleBackToMinigiochi,
   } = useMinigiocoAttempt(id, { retryOnWrong: false })
 
+  const tooSoon = usePlayMode(!loading && !error && !result && minigioco ? currentRound?.id : null)
+
   const [order, setOrder] = useState(currentRound?.items || [])
   const [seenRoundId, setSeenRoundId] = useState(currentRound?.id)
 
@@ -86,7 +90,7 @@ function SaltoTemporale() {
   }
 
   async function handleConfirm() {
-    if (submitting || roundLocked || order.length === 0) return
+    if (submitting || roundLocked || order.length === 0 || tooSoon()) return
     await submitAnswer(order.map((item) => item.id))
   }
 
@@ -164,6 +168,7 @@ function SaltoTemporale() {
     <div className={shared.page}>
       <div className="container">
         <div className={shared.topBar}>
+          <PlayExit to="/minigiochi" />
           <div>
             <h1 className={shared.quizTitle}>{minigioco.title}</h1>
             <p className={shared.quizSubtitle}>

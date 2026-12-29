@@ -30,7 +30,7 @@ function CookieBanner() {
   }
 
   return (
-    <div className={styles.banner} role="dialog" aria-live="polite" aria-label="Consenso cookie">
+    <div className={`${styles.banner} hide-while-playing`} role="dialog" aria-live="polite" aria-label="Consenso cookie">
       <p className={styles.text}>
         Usiamo cookie tecnici necessari al funzionamento del sito. Solo con il tuo consenso usiamo anche
         cookie analitici (Google Analytics) per capire come viene usato Midalot.{" "}
