@@ -12,3 +12,12 @@
     RewriteCond %{REQUEST_FILENAME} !-d
     RewriteRule ^ index.html [L]
 </IfModule>
+
+# index.html va ricontrollato a ogni visita (se non e' cambiato il server risponde 304, senza
+# riscaricarlo): cosi' dopo una pubblicazione si vede subito la versione nuova.
+# I file in assets/ hanno un nome diverso a ogni build e non ne hanno bisogno.
+<IfModule mod_headers.c>
+    <Files "index.html">
+        Header set Cache-Control "no-cache"
+    </Files>
+</IfModule>
